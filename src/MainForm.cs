@@ -348,12 +348,15 @@ namespace AlapMirroring
         void UpdateHotspotStripVisual()
         {
             if (cardHotspot == null) return;
-            cardHotspot.Visible = hotspot.Supported && IsWifiTab;
+            bool shouldShow = hotspot.Supported && IsWifiTab;
+            bool visChanged = cardHotspot.Visible != shouldShow;
+            cardHotspot.Visible = shouldShow;
             cardHotspot.BorderColor = hotspot.IsOn ? Theme.Accent : Theme.CardBorder;
             btnHotspot.Text = hotspot.IsOn ? "Matikan" : "Aktifkan";
             btnHotspot.Kind = hotspot.IsOn ? BtnKind.Ghost : BtnKind.Secondary;
             btnHotspot.Invalidate();
             cardHotspot.Invalidate();
+            if (visChanged) Relayout();
         }
 
         CardPanel BuildModeCard(int w)
