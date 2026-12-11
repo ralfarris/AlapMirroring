@@ -1259,7 +1259,8 @@ namespace AlapMirroring
                 StandardErrorEncoding = Encoding.UTF8,
                 WorkingDirectory = adb.BinDir
             };
-            psi.EnvironmentVariables["ADB"] = adb.AdbPath;
+            foreach (var kv in adb.Env())
+                psi.EnvironmentVariables[kv.Key] = kv.Value;
 
             var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
             lastScrcpyIssue = null;
@@ -1412,7 +1413,12 @@ namespace AlapMirroring
         async Task DoStop()
         {
             var p = scrcpyProc;
-            if (p == null) return;
+            if (p == null)
+            {
+                // Stop only AlapMirroring's private daemon (port 5047); never touches default port 5037.
+                try { ProcRunner.RunAsync(adb.AdbPath, "kill-server", 1500, adb.Env()); } catch { }
+                return;
+            }
             btnMain.Enabled = false;
             await Task.Run(() =>
             {
@@ -1434,7 +1440,12 @@ namespace AlapMirroring
                 try { opt.RestoreAsync().Wait(2000); } catch { }
             }
             var p = scrcpyProc;
-            if (p == null) return;
+            if (p == null)
+            {
+                // Stop only AlapMirroring's private daemon (port 5047); never touches default port 5037.
+                try { ProcRunner.RunAsync(adb.AdbPath, "kill-server", 1500, adb.Env()); } catch { }
+                return;
+            }
             try
             {
                 p.EnableRaisingEvents = false;

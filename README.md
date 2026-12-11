@@ -18,7 +18,7 @@ Mirroring lewat Wi-Fi biasa sering putus saat kembali ke Beranda (khususnya Hype
 | Audio & layar patah-patah tiap 60–120 detik | **Kunci Driver Wi-Fi Windows (`wlanapi.dll`)** (`MediaStreamingMode=ON`, `BgScan=OFF`, `Timer=1ms`) + matikan sementara *background Wi-Fi/BLE scan* di HP |
 | Koneksi putus (`kode 2`) saat keluar dari menu Pengaturan HP | **Auto-Lock Port `5555`** begitu tersambung sehingga daemon ADB tetap hidup meski menu *Proses Debug Nirkabel* tertutup |
 | HP cas via kabel USB menimpa koneksi Wi-Fi | **Pemisah Tab `Tanpa Kabel (Wi-Fi)` vs `Kabel USB`** — jalur tidak pernah saling menimpa |
-| Bentrok versi `adb.exe` lain di PC | Bundel mandiri di `bin\` dengan injeksi `ADB=bin\adb.exe` di setiap proses |
+| Bentrok versi `adb.exe` / bocor ke `guiscrcpy` | **Daemon Terisolasi (`ANDROID_ADB_SERVER_PORT=5047`)** + `ADB=bin\adb.exe` — 100% terpisah dari port `5037` milik aplikasi lain |
 
 ---
 

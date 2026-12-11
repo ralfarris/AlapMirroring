@@ -29,6 +29,9 @@ namespace AlapMirroring
     sealed class Adb
     {
         public const int TimeoutMs = 10000;
+        // Private ADB daemon port so AlapMirroring never shares state or wireless devices
+        // with guiscrcpy / Android Studio / system adb on default port 5037.
+        public const string IsolatedServerPort = "5047";
 
         public readonly string BinDir;
         public readonly string AdbPath;
@@ -41,11 +44,13 @@ namespace AlapMirroring
             ScrcpyPath = Path.Combine(binDir, "scrcpy.exe");
         }
 
-        // Always force scrcpy (and anything it spawns) onto the bundled adb to avoid
-        // "adb server version doesn't match this client" with C:\Program Files\platform-tools.
         public Dictionary<string, string> Env()
         {
-            return new Dictionary<string, string> { { "ADB", AdbPath } };
+            return new Dictionary<string, string>
+            {
+                { "ADB", AdbPath },
+                { "ANDROID_ADB_SERVER_PORT", IsolatedServerPort }
+            };
         }
 
         public Task<ProcResult> Run(string args)

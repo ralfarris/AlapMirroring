@@ -45,5 +45,8 @@ Check 'no-control suppresses turn-screen-off' ($aNoCtrl -like '*--no-control*' -
 $band24 = $adb.GetMethod('ParseWifiBand', $bf).Invoke($null, @('Frequency: 2437MHz, Link speed: 144Mbps'))
 $band5 = $adb.GetMethod('ParseWifiBand', $bf).Invoke($null, @('Frequency: 5785MHz, Link speed: 433Mbps'))
 Check 'wifi band parser' ($band24 -eq '2.4G' -and $band5 -eq '5G')
+$adbInst = [Activator]::CreateInstance($adb, @('C:\dummy\bin'))
+$envMap = $adb.GetMethod('Env', [Reflection.BindingFlags]'Public,NonPublic,Instance').Invoke($adbInst, @())
+Check 'isolated adb server port 5047' ($envMap['ANDROID_ADB_SERVER_PORT'] -eq '5047')
 
 if ($fail) { "FAILED: $fail"; exit 1 } else { "ALL PASS" }
