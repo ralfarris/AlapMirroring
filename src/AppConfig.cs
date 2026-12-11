@@ -11,6 +11,7 @@ namespace AlapMirroring
         public List<string> ConnectHistory = new List<string>();
         public string LastPairAddress = "";
         public string LastSerial = "";
+        public string ConnectionType = "wifi"; // "wifi" | "usb"
 
         public string Mode = "screen"; // "screen" | "camera"
 

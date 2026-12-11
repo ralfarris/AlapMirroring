@@ -25,7 +25,7 @@ namespace AlapMirroring
         static readonly string[] CamFpsLabels = { "30 FPS", "60 FPS" };
         static readonly string[] DefaultCamSizes = { "1920x1080", "1280x720" };
         static readonly int[] BufferValues = { 0, 30, 50 };
-        static readonly string[] BufferLabels = { "0 ms (Tanpa Delay)", "30 ms (Stabil Wi-Fi)", "50 ms (Ekstra Stabil)" };
+        static readonly string[] BufferLabels = { "0 ms (Tanpa Jeda)", "30 ms (Stabil Wi-Fi)", "50 ms (Ekstra Stabil)" };
 
         readonly Adb adb;
         readonly string cfgPath;
@@ -46,7 +46,7 @@ namespace AlapMirroring
         DeviceListControl devList;
         DarkInput inConnect, inPairAddr, inPairCode, inTitle, inCmd;
         ContextMenuStrip menuHistory;
-        SegmentedTabs tabsMode;
+        SegmentedTabs tabsConn, tabsMode;
         DarkCombo cbMaxSize, cbFps, cbFacing, cbCamSize, cbCamFps, cbBitrate, cbCodec, cbBuffer;
         ToggleRow tgAudio, tgControl, tgScreenOff, tgFlip, tgMuteMic, tgOnTop, tgFullscreen, tgPriority, tgLock5555, tgAutoClose;
         LogView logView;
@@ -126,11 +126,11 @@ namespace AlapMirroring
             cardMode = BuildModeCard(contentW);
             scrollContent.Controls.Add(cardMode);
 
-            btnToggleAdv = new ModernButton("Pengaturan Stream & Log  ▾", BtnKind.Ghost) { Width = contentW, Height = S(30) };
+            btnToggleAdv = new ModernButton("Pengaturan Siaran & Log  ▾", BtnKind.Ghost) { Width = contentW, Height = S(30) };
             btnToggleAdv.Click += (s, e) =>
             {
                 advOpen = !advOpen;
-                btnToggleAdv.Text = advOpen ? "Pengaturan Stream & Log  ▴" : "Pengaturan Stream & Log  ▾";
+                btnToggleAdv.Text = advOpen ? "Pengaturan Siaran & Log  ▴" : "Pengaturan Siaran & Log  ▾";
                 if (advOpen) { btnShowLog.Visible = false; logView.ScrollToBottom(); }
                 Relayout();
             };
@@ -172,6 +172,20 @@ namespace AlapMirroring
             base.OnMouseWheel(e);
         }
 
+        bool IsWifiTab { get { return tabsConn == null || tabsConn.SelectedIndex == 0; } }
+
+        List<AdbDevice> FilteredDevices()
+        {
+            bool wantWifi = IsWifiTab;
+            return devices.FindAll(d => d.IsWifi == wantWifi);
+        }
+
+        void ApplyFilteredDevices(string preferredSerial)
+        {
+            devList.WifiMode = IsWifiTab;
+            devList.SetDevices(FilteredDevices(), preferredSerial);
+        }
+
         CardPanel BuildConnectionCard(int w)
         {
             var card = new CardPanel { Width = w };
@@ -183,24 +197,40 @@ namespace AlapMirroring
                 Text = "Koneksi Perangkat", Font = Theme.FontSmallBold, ForeColor = Theme.Muted,
                 BackColor = Theme.Card, UseMnemonic = false, AutoSize = true, Location = new Point(pad, S(13))
             };
-            btnRefresh = new ModernButton("Refresh", BtnKind.Ghost) { Width = S(64), Height = S(24), Font = Theme.FontSmallBold };
-            btnTcpip = new ModernButton("Kunci 5555", BtnKind.Ghost) { Width = S(84), Height = S(24), Font = Theme.FontSmallBold };
+            btnRefresh = new ModernButton("Muat Ulang", BtnKind.Ghost) { Width = S(84), Height = S(24), Font = Theme.FontSmallBold };
             btnRefresh.Location = new Point(w - pad - btnRefresh.Width, S(10));
-            btnTcpip.Location = new Point(btnRefresh.Left - S(4) - btnTcpip.Width, S(10));
             btnRefresh.Click += async (s, e) => await Busy(btnRefresh, RefreshDevices);
-            btnTcpip.Click += async (s, e) => await Busy(btnTcpip, DoUsbToWireless);
             card.Controls.Add(lblConn);
-            card.Controls.Add(btnTcpip);
             card.Controls.Add(btnRefresh);
 
-            devList = new DeviceListControl { Location = new Point(pad, S(38)), Width = innerW };
+            tabsConn = new SegmentedTabs("Tanpa Kabel (Wi-Fi)", "Kabel USB") { Location = new Point(pad, S(38)), Width = innerW };
+            tabsConn.SelectedChanged += (s, e) =>
+            {
+                if (loading) return;
+                SyncConfigFromUi();
+                SaveConfig();
+                ApplyFilteredDevices(cfg.LastSerial);
+                UpdateConnectionStatusQuiet();
+                UpdatePreview();
+                Relayout();
+            };
+            card.Controls.Add(tabsConn);
+
+            devList = new DeviceListControl { Location = new Point(pad, tabsConn.Bottom + S(10)), Width = innerW };
             devList.SetDevices(devices, null);
             devList.SelectionChanged += (s, e) => UpdatePreview();
             devList.DisconnectRequested += async d => await DoDisconnect(d);
             card.Controls.Add(devList);
 
+            btnTcpip = new ModernButton("Pindah ke Tanpa Kabel (Port 5555)", BtnKind.Ghost)
+            {
+                Width = innerW, Height = S(28), Font = Theme.FontSmallBold, Visible = false
+            };
+            btnTcpip.Click += async (s, e) => await Busy(btnTcpip, DoUsbToWireless);
+            card.Controls.Add(btnTcpip);
+
             int btnW = S(108);
-            inConnect = new DarkInput("IP:Port HP (mis. 192.168.1.5:41234)") { Width = innerW - btnW - S(8), Height = S(34) };
+            inConnect = new DarkInput("IP:Port HP (contoh 192.168.1.5:41234)") { Width = innerW - btnW - S(8), Height = S(34) };
             btnConnect = new ModernButton("Sambungkan", BtnKind.Secondary) { Width = btnW, Height = S(34) };
             btnConnect.Click += async (s, e) => await Busy(btnConnect, DoConnect);
             inConnect.Inner.KeyDown += async (s, e) =>
@@ -212,24 +242,24 @@ namespace AlapMirroring
             card.Controls.Add(inConnect);
             card.Controls.Add(btnConnect);
 
-            btnTogglePair = new ModernButton("HP baru? Pair kode 6 digit  ▾", BtnKind.Ghost) { Width = innerW, Height = S(26) };
+            btnTogglePair = new ModernButton("HP baru? Sandingkan kode 6 angka  ▾", BtnKind.Ghost) { Width = innerW, Height = S(26) };
             btnTogglePair.Font = Theme.FontSmallBold;
             btnTogglePair.Click += (s, e) =>
             {
                 pairOpen = !pairOpen;
-                btnTogglePair.Text = pairOpen ? "Tutup Pair kode 6 digit  ▴" : "HP baru? Pair kode 6 digit  ▾";
+                btnTogglePair.Text = pairOpen ? "Tutup menu Sandingkan  ▴" : "HP baru? Sandingkan kode 6 angka  ▾";
                 Relayout();
                 if (pairOpen) inPairAddr.Inner.Focus();
             };
             card.Controls.Add(btnTogglePair);
 
             pnlPair = new Panel { Width = innerW, BackColor = Theme.Card, Visible = false };
-            var hint = MakeCaption("HP: Opsi Developer > Wireless debugging > Pair with pairing code", innerW);
+            var hint = MakeCaption("Di HP: Opsi Pengembang > Proses debug nirkabel > Sandingkan dengan kode", innerW);
             hint.Location = new Point(0, S(2));
-            int pairBtnW = S(68), codeW = S(82), addrW = innerW - codeW - pairBtnW - S(12);
-            inPairAddr = new DarkInput("IP:Port Pair") { Location = new Point(0, S(22)), Width = addrW, Height = S(34) };
-            inPairCode = new DarkInput("6 Digit", 6) { Location = new Point(addrW + S(6), S(22)), Width = codeW, Height = S(34) };
-            btnPair = new ModernButton("Pair", BtnKind.Secondary) { Location = new Point(addrW + codeW + S(12), S(22)), Width = pairBtnW, Height = S(34) };
+            int pairBtnW = S(92), codeW = S(76), addrW = innerW - codeW - pairBtnW - S(12);
+            inPairAddr = new DarkInput("IP:Port Sanding") { Location = new Point(0, S(22)), Width = addrW, Height = S(34) };
+            inPairCode = new DarkInput("6 Angka", 6) { Location = new Point(addrW + S(6), S(22)), Width = codeW, Height = S(34) };
+            btnPair = new ModernButton("Sandingkan", BtnKind.Secondary) { Location = new Point(addrW + codeW + S(12), S(22)), Width = pairBtnW, Height = S(34) };
             btnPair.Click += async (s, e) => await Busy(btnPair, DoPair);
             inPairCode.Inner.KeyDown += async (s, e) =>
             {
@@ -252,7 +282,7 @@ namespace AlapMirroring
             int innerW = w - pad * 2;
             int halfW = (innerW - S(10)) / 2;
 
-            tabsMode = new SegmentedTabs("Layar HP", "Kamera Webcam") { Location = new Point(pad, pad), Width = innerW };
+            tabsMode = new SegmentedTabs("Layar HP", "Kamera HP") { Location = new Point(pad, pad), Width = innerW };
             tabsMode.SelectedChanged += (s, e) => OnOptionChanged();
             card.Controls.Add(tabsMode);
 
@@ -266,8 +296,8 @@ namespace AlapMirroring
 
             int ty = cbMaxSize.Bottom + S(10);
             tgAudio = new ToggleRow("Kirim suara HP ke PC") { Location = new Point(0, ty), Width = innerW };
-            tgControl = new ToggleRow("Kontrol HP dari PC (Mouse & Keyboard)") { Location = new Point(0, tgAudio.Bottom + S(4)), Width = innerW };
-            tgScreenOff = new ToggleRow("Matikan layar fisik HP", "HP tetap dingin & hemat baterai saat live")
+            tgControl = new ToggleRow("Kendalikan HP dari PC (Mouse & Keyboard)") { Location = new Point(0, tgAudio.Bottom + S(4)), Width = innerW };
+            tgScreenOff = new ToggleRow("Matikan layar fisik HP", "HP tetap dingin & hemat baterai saat siaran")
             { Location = new Point(0, tgControl.Bottom + S(4)), Width = innerW };
             pnlScreen.Controls.Add(tgAudio);
             pnlScreen.Controls.Add(tgControl);
@@ -294,8 +324,8 @@ namespace AlapMirroring
             pnlCamera.Controls.Add(btnListCam);
 
             int cty = cbCamSize.Bottom + S(10);
-            tgFlip = new ToggleRow("Mirror horizontal") { Location = new Point(0, cty), Width = innerW };
-            tgMuteMic = new ToggleRow("Matikan mic HP", "Supaya tidak bentrok dengan mic utama PC")
+            tgFlip = new ToggleRow("Cerminkan gambar horizontal") { Location = new Point(0, cty), Width = innerW };
+            tgMuteMic = new ToggleRow("Bisukan mikrofon HP", "Supaya tidak bentrok dengan mikrofon utama PC")
             { Location = new Point(0, tgFlip.Bottom + S(6)), Width = innerW };
             pnlCamera.Controls.Add(tgFlip);
             pnlCamera.Controls.Add(tgMuteMic);
@@ -327,18 +357,18 @@ namespace AlapMirroring
             card.Controls.Add(cbBuffer);
 
             int wy = cbBitrate.Bottom + S(8);
-            card.Controls.Add(MakeFieldLabel("Judul Window (untuk Streamlabs / OBS Window Capture)", pad, wy));
+            card.Controls.Add(MakeFieldLabel("Judul Jendela (untuk Window Capture Streamlabs / OBS)", pad, wy));
             inTitle = new DarkInput("AlapMirroring") { Location = new Point(pad, wy + S(19)), Width = innerW, Height = S(32) };
             inTitle.Inner.TextChanged += (s, e) => OnOptionChanged();
             card.Controls.Add(inTitle);
 
             int ty = inTitle.Bottom + S(8);
             int halfW = (innerW - S(12)) / 2;
-            tgOnTop = new ToggleRow("Always on Top") { Location = new Point(pad, ty), Width = halfW };
-            tgFullscreen = new ToggleRow("Fullscreen") { Location = new Point(pad + halfW + S(12), ty), Width = innerW - halfW - S(12) };
-            tgPriority = new ToggleRow("Prioritas CPU tinggi (anti patah saat game)") { Location = new Point(pad, tgOnTop.Bottom + S(4)), Width = innerW };
-            tgLock5555 = new ToggleRow("Kunci otomatis ke Port 5555 (anti putus saat ke Home)") { Location = new Point(pad, tgPriority.Bottom + S(4)), Width = innerW };
-            tgAutoClose = new ToggleRow("Tutup launcher otomatis setelah mulai") { Location = new Point(pad, tgLock5555.Bottom + S(4)), Width = innerW };
+            tgOnTop = new ToggleRow("Selalu di Atas") { Location = new Point(pad, ty), Width = halfW };
+            tgFullscreen = new ToggleRow("Layar Penuh") { Location = new Point(pad + halfW + S(12), ty), Width = innerW - halfW - S(12) };
+            tgPriority = new ToggleRow("Prioritas CPU tinggi (anti patah saat main gim)") { Location = new Point(pad, tgOnTop.Bottom + S(4)), Width = innerW };
+            tgLock5555 = new ToggleRow("Kunci otomatis ke Port 5555 (anti putus saat ke Beranda)") { Location = new Point(pad, tgPriority.Bottom + S(4)), Width = innerW };
+            tgAutoClose = new ToggleRow("Tutup peluncur otomatis setelah mulai") { Location = new Point(pad, tgLock5555.Bottom + S(4)), Width = innerW };
             card.Controls.Add(tgOnTop);
             card.Controls.Add(tgFullscreen);
             card.Controls.Add(tgPriority);
@@ -396,7 +426,7 @@ namespace AlapMirroring
             btnShowLog.Click += (s, e) =>
             {
                 advOpen = true;
-                btnToggleAdv.Text = "Pengaturan Stream & Log  ▴";
+                btnToggleAdv.Text = "Pengaturan Siaran & Log  ▴";
                 btnShowLog.Visible = false;
                 logView.ScrollToBottom();
                 Relayout();
@@ -431,18 +461,32 @@ namespace AlapMirroring
             int padCard = S(14);
 
             int cy = devList.Bottom + S(10);
-            inConnect.Location = new Point(padCard, cy);
-            btnConnect.Location = new Point(inConnect.Right + S(8), cy);
-            btnTogglePair.Location = new Point(padCard, inConnect.Bottom + S(6));
-            pnlPair.Visible = pairOpen;
-            if (pairOpen)
+            bool wifiTab = IsWifiTab;
+            inConnect.Visible = wifiTab;
+            btnConnect.Visible = wifiTab;
+            btnTogglePair.Visible = wifiTab;
+            pnlPair.Visible = wifiTab && pairOpen;
+            btnTcpip.Visible = !wifiTab;
+
+            if (wifiTab)
             {
-                pnlPair.Location = new Point(padCard, btnTogglePair.Bottom + S(4));
-                cardConn.Height = pnlPair.Bottom + padCard;
+                inConnect.Location = new Point(padCard, cy);
+                btnConnect.Location = new Point(inConnect.Right + S(8), cy);
+                btnTogglePair.Location = new Point(padCard, inConnect.Bottom + S(6));
+                if (pairOpen)
+                {
+                    pnlPair.Location = new Point(padCard, btnTogglePair.Bottom + S(4));
+                    cardConn.Height = pnlPair.Bottom + padCard;
+                }
+                else
+                {
+                    cardConn.Height = btnTogglePair.Bottom + S(10);
+                }
             }
             else
             {
-                cardConn.Height = btnTogglePair.Bottom + S(10);
+                btnTcpip.Location = new Point(padCard, cy - S(2));
+                cardConn.Height = btnTcpip.Bottom + S(10);
             }
 
             bool isCam = tabsMode.SelectedIndex == 1;
@@ -547,6 +591,8 @@ namespace AlapMirroring
             loading = true;
             RefreshHistoryState();
             inPairAddr.Text = cfg.LastPairAddress;
+            tabsConn.SelectedIndex = cfg.ConnectionType == "usb" ? 1 : 0;
+            devList.WifiMode = IsWifiTab;
             tabsMode.SelectedIndex = cfg.Mode == "camera" ? 1 : 0;
 
             SelectMapped(cbMaxSize, MaxSizeKeys, cfg.MaxSize);
@@ -578,6 +624,7 @@ namespace AlapMirroring
 
         void SyncConfigFromUi()
         {
+            cfg.ConnectionType = IsWifiTab ? "wifi" : "usb";
             cfg.Mode = tabsMode.SelectedIndex == 1 ? "camera" : "screen";
             cfg.MaxSize = ReadMapped(cbMaxSize, MaxSizeKeys, cfg.MaxSize);
             cfg.MaxFps = ReadMapped(cbFps, FpsKeys, cfg.MaxFps);
@@ -709,18 +756,25 @@ namespace AlapMirroring
                 if (dev.State != "device")
                 {
                     SetStatus(StatusTone.Warn, dev.State == "unauthorized"
-                        ? "Buka layar HP, lalu klik Allow / Izinkan debugging."
+                        ? "Lihat layar HP, lalu ketuk Izinkan pada jendela debugging."
                         : "HP belum siap (" + dev.State + "). Coba sambungkan ulang.");
                     return false;
                 }
                 serial = dev.Serial;
                 return true;
             }
-            var ready = devices.FindAll(d => d.State == "device");
+            var ready = FilteredDevices().FindAll(d => d.State == "device");
             if (ready.Count == 1) { serial = ready[0].Serial; return true; }
-            SetStatus(StatusTone.Warn, ready.Count == 0
-                ? "Sambungkan HP dulu lewat Wi-Fi atau kabel USB."
-                : "Pilih salah satu HP di daftar atas.");
+            if (ready.Count == 0)
+            {
+                SetStatus(StatusTone.Warn, IsWifiTab
+                    ? "Belum tersambung lewat Wi-Fi. Masukkan IP:Port lalu klik Sambungkan."
+                    : "Belum ada HP dicolok lewat Kabel USB.");
+            }
+            else
+            {
+                SetStatus(StatusTone.Warn, "Pilih salah satu HP pada daftar di atas.");
+            }
             return false;
         }
 
@@ -732,19 +786,26 @@ namespace AlapMirroring
             var prev = devList.SelectedDevice;
             string keep = prev != null ? prev.Serial : cfg.LastSerial;
             devices = Adb.ParseDevices(r.Output);
-            devList.SetDevices(devices, keep);
+            ApplyFilteredDevices(keep);
             Relayout();
             UpdatePreview();
 
-            Log("adb devices: " + devices.Count + " perangkat.");
+            Log("adb devices: " + devices.Count + " perangkat terdeteksi.");
+            if (scrcpyProc == null) UpdateConnectionStatusQuiet();
+        }
+
+        void UpdateConnectionStatusQuiet()
+        {
             var active = devList.SelectedDevice;
-            if (scrcpyProc != null) return;
             if (active == null)
-                UpdateStatusQuiet(StatusTone.Idle, "Siap. Sambungkan HP untuk mulai.");
+                UpdateStatusQuiet(StatusTone.Idle, IsWifiTab
+                    ? "Mode Tanpa Kabel (Wi-Fi). Sambungkan IP:Port HP untuk mulai."
+                    : "Mode Kabel USB. Colok kabel data USB ke HP untuk mulai.");
             else if (active.State == "device")
-                UpdateStatusQuiet(StatusTone.Ok, (string.IsNullOrEmpty(active.Model) ? active.Serial : active.Model) + " siap di-mirror.");
+                UpdateStatusQuiet(StatusTone.Ok, (string.IsNullOrEmpty(active.Model) ? active.Serial : active.Model)
+                    + (active.IsWifi ? " tersambung via Wi-Fi." : " tersambung via Kabel USB."));
             else if (active.State == "unauthorized")
-                UpdateStatusQuiet(StatusTone.Warn, "Buka layar HP, klik Allow / Izinkan debugging.");
+                UpdateStatusQuiet(StatusTone.Warn, "Lihat layar HP, centang Selalu izinkan lalu ketuk Izinkan.");
             else
                 UpdateStatusQuiet(StatusTone.Warn, "Status HP: " + active.State);
         }
@@ -763,36 +824,36 @@ namespace AlapMirroring
             var code = inPairCode.Text.Trim();
             if (!Regex.IsMatch(addr, @"^[^\s:]+:\d+$"))
             {
-                SetStatus(StatusTone.Warn, "Isi IP:Port Pair lengkap, contoh 192.168.1.5:37123");
+                SetStatus(StatusTone.Warn, "Isi IP:Port Sanding lengkap, contoh 192.168.1.5:37123");
                 return;
             }
             if (!Regex.IsMatch(code, @"^\d{6}$"))
             {
-                SetStatus(StatusTone.Warn, "Kode pairing harus 6 digit angka.");
+                SetStatus(StatusTone.Warn, "Kode penyandingan harus 6 angka.");
                 return;
             }
 
             cfg.LastPairAddress = addr;
             SaveConfig();
-            SetStatus(StatusTone.Busy, "Menghubungkan kode pairing ke " + addr + "...");
+            SetStatus(StatusTone.Busy, "Menyandingkan kode ke " + addr + "...");
             var r = await adb.Run("pair " + addr + " " + code);
             LogResult("adb pair", r);
             if (Adb.PairSucceeded(r))
             {
                 inPairCode.Text = "";
                 pairOpen = false;
-                btnTogglePair.Text = "HP baru? Pair kode 6 digit  ▾";
+                btnTogglePair.Text = "HP baru? Sandingkan kode 6 angka  ▾";
                 string ipPrefix = addr.Substring(0, addr.IndexOf(':') + 1);
                 if (!inConnect.Text.Trim().StartsWith(ipPrefix, StringComparison.OrdinalIgnoreCase))
                     inConnect.Text = ipPrefix;
                 Relayout();
                 inConnect.Inner.Focus();
                 inConnect.Inner.SelectionStart = inConnect.Text.Length;
-                SetStatus(StatusTone.Ok, "Pair berhasil! Isi port utama Wireless Debugging lalu klik Sambungkan.");
+                SetStatus(StatusTone.Ok, "Penyandingan berhasil! Isi port utama di kotak atas lalu klik Sambungkan.");
             }
             else
             {
-                SetStatus(StatusTone.Error, "Pair gagal. Cek ulang kode/port di popup HP & pastikan Wi-Fi sama.");
+                SetStatus(StatusTone.Error, "Penyandingan gagal. Cek ulang kode/port di layar HP & pastikan satu Wi-Fi.");
             }
         }
 
@@ -822,7 +883,7 @@ namespace AlapMirroring
             LogResult("adb connect", r);
             if (!Adb.ConnectSucceeded(r))
             {
-                SetStatus(StatusTone.Error, "Gagal tersambung. Nyalakan ulang Wireless Debugging di HP & cek port terbarunya.");
+                SetStatus(StatusTone.Error, "Gagal tersambung. Nyalakan ulang Proses Debug Nirkabel di HP & cek port terbarunya.");
                 await RefreshDevices();
                 return;
             }
@@ -848,14 +909,14 @@ namespace AlapMirroring
             }
             else
             {
-                string suffix = finalAddr.EndsWith(":5555") ? " (Port 5555 stabil — aman ke Home)" : "";
-                SetStatus(StatusTone.Ok, "Tersambung wireless ke " + finalAddr + suffix);
+                string suffix = finalAddr.EndsWith(":5555") ? " (Port 5555 stabil)" : "";
+                SetStatus(StatusTone.Ok, "Tersambung lewat Wi-Fi ke " + finalAddr + suffix);
             }
         }
 
         async Task<string> TryLockPort5555(string currentSerial, string ip)
         {
-            SetStatus(StatusTone.Busy, "Mengunci ke port 5555 stabil agar tidak putus saat ke Home...");
+            SetStatus(StatusTone.Busy, "Mengunci ke port 5555 stabil agar tidak putus saat ke Beranda...");
             var r = await adb.RunOn(currentSerial, "tcpip 5555");
             LogResult("adb tcpip 5555", r);
             if (!r.Ok) return null;
@@ -879,19 +940,19 @@ namespace AlapMirroring
 
         async Task WaitForAuthorization(string serial)
         {
-            SetStatus(StatusTone.Warn, "Lihat layar HP! Centang 'Selalu izinkan' lalu ketuk Izinkan (Allow)...");
+            SetStatus(StatusTone.Warn, "Lihat layar HP! Centang 'Selalu izinkan' lalu ketuk Izinkan...");
             for (int i = 0; i < 12; i++)
             {
                 await Task.Delay(1500);
                 var r = await adb.Run("devices -l");
                 if (!r.Ok) continue;
                 devices = Adb.ParseDevices(r.Output);
-                devList.SetDevices(devices, serial);
+                ApplyFilteredDevices(serial);
                 Relayout();
                 var d = devices.Find(x => x.Serial == serial);
                 if (d != null && d.State == "device")
                 {
-                    SetStatus(StatusTone.Ok, "Diizinkan! " + (string.IsNullOrEmpty(d.Model) ? serial : d.Model) + " siap di-mirror (Port 5555 stabil).");
+                    SetStatus(StatusTone.Ok, "Diizinkan! " + (string.IsNullOrEmpty(d.Model) ? serial : d.Model) + " siap digunakan (Port 5555 stabil).");
                     return;
                 }
             }
@@ -904,58 +965,46 @@ namespace AlapMirroring
             var r = await adb.Run("disconnect " + ProcRunner.Quote(dev.Serial));
             LogResult("adb disconnect", r);
             await RefreshDevices();
-            SetStatus(StatusTone.Idle, "Koneksi wireless diputus.");
+            SetStatus(StatusTone.Idle, "Koneksi Wi-Fi diputus.");
         }
 
         async Task DoUsbToWireless()
         {
-            var dev = devList.SelectedDevice;
-            if (dev == null || dev.State != "device")
-                dev = devices.Find(d => d.State == "device");
+            var dev = devices.Find(d => !d.IsWifi && d.State == "device");
             if (dev == null)
             {
-                SetStatus(StatusTone.Warn, "Sambungkan HP dulu (USB atau Wireless Debugging) & klik Izinkan.");
+                SetStatus(StatusTone.Warn, "Colok kabel data USB ke HP & ketuk Izinkan terlebih dahulu.");
                 return;
             }
 
-            string ip = null;
-            if (dev.IsWifi && dev.Serial.Contains(":"))
+            SetStatus(StatusTone.Busy, "Mendeteksi alamat IP Wi-Fi HP...");
+            var rIp = await adb.RunOn(dev.Serial, "shell ip -f inet addr show wlan0");
+            string ip = rIp.Ok ? Adb.ParseWlanIp(rIp.Output) : null;
+            if (ip == null)
             {
-                ip = dev.Serial.Substring(0, dev.Serial.IndexOf(':'));
-                if (dev.Serial.EndsWith(":5555"))
-                {
-                    SetStatus(StatusTone.Ok, dev.Serial + " sudah terkunci di port 5555 stabil.");
-                    return;
-                }
+                var route = await adb.RunOn(dev.Serial, "shell ip route");
+                ip = route.Ok ? Adb.ParseRouteSrcIp(route.Output) : null;
             }
-            else
+            if (ip == null)
             {
-                SetStatus(StatusTone.Busy, "Mendeteksi IP Wi-Fi HP...");
-                var rIp = await adb.RunOn(dev.Serial, "shell ip -f inet addr show wlan0");
-                ip = rIp.Ok ? Adb.ParseWlanIp(rIp.Output) : null;
-                if (ip == null)
-                {
-                    var route = await adb.RunOn(dev.Serial, "shell ip route");
-                    ip = route.Ok ? Adb.ParseRouteSrcIp(route.Output) : null;
-                }
-                if (ip == null)
-                {
-                    LogResult("ip addr wlan0", rIp);
-                    SetStatus(StatusTone.Error, "IP Wi-Fi HP tidak terbaca. Pastikan Wi-Fi HP menyala.");
-                    return;
-                }
+                LogResult("ip addr wlan0", rIp);
+                SetStatus(StatusTone.Error, "IP Wi-Fi HP tidak terbaca. Pastikan Wi-Fi HP menyala.");
+                return;
             }
 
-            bool wasWifi = dev.IsWifi;
             string locked = await TryLockPort5555(dev.Serial, ip);
             if (locked == null)
             {
-                SetStatus(StatusTone.Error, "Gagal mengunci port 5555. Pastikan HP dan PC di Wi-Fi yang sama.");
+                SetStatus(StatusTone.Error, "Gagal beralih ke Wi-Fi. Pastikan HP dan PC berada di Wi-Fi yang sama.");
                 return;
             }
 
             cfg.RememberAddress(locked);
             cfg.LastSerial = locked;
+            cfg.ConnectionType = "wifi";
+            loading = true;
+            tabsConn.SelectedIndex = 0;
+            loading = false;
             SaveConfig();
             inConnect.Text = locked;
             RefreshHistoryState();
@@ -964,9 +1013,7 @@ namespace AlapMirroring
             if (lockedDev != null && lockedDev.State == "unauthorized")
                 await WaitForAuthorization(locked);
             else
-                SetStatus(StatusTone.Ok, wasWifi
-                    ? "Terkunci stabil di " + locked + " (aman ke Home)."
-                    : "Terhubung Wi-Fi (" + locked + "). Kabel USB aman dicabut.");
+                SetStatus(StatusTone.Ok, "Berhasil pindah ke Wi-Fi (" + locked + "). Kabel USB aman dicabut.");
         }
 
         async Task DoListCameras()

@@ -822,6 +822,7 @@ namespace AlapMirroring
         List<AdbDevice> items = new List<AdbDevice>();
         string selectedSerial;
         int hoverDisconnect = -1;
+        public bool WifiMode = true;
         public event EventHandler SelectionChanged;
         public event Action<AdbDevice> DisconnectRequested;
 
@@ -916,9 +917,13 @@ namespace AlapMirroring
                 int dot = Theme.S(8);
                 using (var b = new SolidBrush(Theme.Subtle))
                     g.FillEllipse(b, Theme.S(14), Theme.S(14), dot, dot);
-                TextRenderer.DrawText(g, "Belum ada HP tersambung", Theme.FontBold,
+                string emptyTitle = WifiMode ? "Belum tersambung lewat Wi-Fi" : "Belum tersambung lewat Kabel USB";
+                string emptySub = WifiMode
+                    ? "Masukkan IP:Port HP di bawah, lalu klik Sambungkan."
+                    : "Colok kabel data USB ke PC & aktifkan Debugging USB di HP.";
+                TextRenderer.DrawText(g, emptyTitle, Theme.FontBold,
                     new Rectangle(Theme.S(28), Theme.S(8), Width - Theme.S(36), Theme.S(20)), Theme.Fg, TextFormatFlags.Left | TextFormatFlags.NoPrefix);
-                TextRenderer.DrawText(g, "Masukkan IP Wireless Debugging di bawah, atau colok kabel USB.", Theme.FontSmall,
+                TextRenderer.DrawText(g, emptySub, Theme.FontSmall,
                     new Rectangle(Theme.S(28), Theme.S(28), Width - Theme.S(36), Theme.S(18)), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 return;
             }
@@ -945,8 +950,8 @@ namespace AlapMirroring
                 string name = string.IsNullOrEmpty(d.Model) ? d.Serial : d.Model;
                 string badge = d.IsWifi ? "Wi-Fi" : "USB";
                 string sub = ready
-                    ? (string.IsNullOrEmpty(d.Model) ? "Siap digunakan" : d.Serial + "  ·  Siap")
-                    : (d.State == "unauthorized" ? "Klik Allow / Izinkan di layar HP" : d.Serial + "  ·  " + d.State);
+                    ? (string.IsNullOrEmpty(d.Model) ? "Tersambung  ·  Siap" : d.Serial + "  ·  Tersambung")
+                    : (d.State == "unauthorized" ? "Lihat layar HP, lalu ketuk Izinkan" : d.Serial + "  ·  " + d.State);
 
                 int rightMax = d.IsWifi ? DisconnectRect(row).Left - Theme.S(8) : row.Right - Theme.S(12);
                 int tx = row.X + Theme.S(28);

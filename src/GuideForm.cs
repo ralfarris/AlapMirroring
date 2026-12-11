@@ -133,31 +133,31 @@ namespace AlapMirroring
             return new List<GuideEntry>
             {
                 GuideEntry.Heading("Persiapan Pertama di HP (Cukup Sekali)"),
-                GuideEntry.Step("1.", "Buka Pengaturan HP > Tentang Ponsel, lalu ketuk Nomor Versi (Build Number) 7 kali cepat sampai muncul pesan Opsi Pengembang aktif."),
-                GuideEntry.Step("2.", "Buka menu Opsi Pengembang (Developer Options), lalu aktifkan Wireless Debugging (Proses Debug Nirkabel). Pastikan HP dan PC berada di Wi-Fi yang sama."),
-                GuideEntry.Note("Khusus Xiaomi / POCO / Redmi: aktifkan juga menu \"USB Debugging (Setelan Keamanan)\" agar layar HP bisa diklik menggunakan mouse PC."),
+                GuideEntry.Step("1.", "Buka Pengaturan HP > Tentang Ponsel, lalu ketuk Nomor Versi 7 kali cepat sampai muncul pesan Opsi Pengembang aktif."),
+                GuideEntry.Step("2.", "Buka menu Opsi Pengembang, lalu aktifkan Proses Debug Nirkabel (Wireless Debugging). Pastikan HP dan PC berada di Wi-Fi yang sama."),
+                GuideEntry.Note("Khusus Xiaomi / POCO / Redmi: aktifkan juga menu \"Debugging USB (Setelan Keamanan)\" jika ingin mengklik layar HP memakai mouse PC."),
 
-                GuideEntry.Heading("Sambung Tanpa Kabel (Android 11+)"),
-                GuideEntry.Step("1.", "Klik tulisan \"HP baru? Pair kode 6 digit\" di halaman utama aplikasi ini."),
-                GuideEntry.Step("2.", "Di halaman Wireless Debugging HP, ketuk \"Pair device with pairing code\" (Sambungkan dengan kode). Layar HP akan menampilkan IP:Port Pair dan 6 angka."),
-                GuideEntry.Step("3.", "Ketik IP:Port Pair beserta 6 angka tersebut ke aplikasi, lalu klik Pair. Langkah Pair ini hanya perlu dilakukan sekali untuk PC ini."),
-                GuideEntry.Step("4.", "Lihat kembali halaman utama Wireless Debugging di HP. Masukkan angka IP:Port utama yang tampil di sana ke kotak atas aplikasi, lalu klik Sambungkan."),
-                GuideEntry.Step("5.", "Setelah nama HP muncul bertanda hijau, klik tombol Mulai Mirroring."),
+                GuideEntry.Heading("Cara Sambung Tanpa Kabel (Wi-Fi)"),
+                GuideEntry.Step("1.", "Pilih tab \"Tanpa Kabel (Wi-Fi)\" di bagian paling atas aplikasi ini."),
+                GuideEntry.Step("2.", "Untuk HP baru, klik \"HP baru? Sandingkan kode 6 angka\". Di menu Proses Debug Nirkabel HP, ketuk \"Sandingkan perangkat dengan kode\" untuk melihat IP:Port Sanding dan 6 angka."),
+                GuideEntry.Step("3.", "Masukkan IP:Port Sanding dan 6 angka tersebut, lalu klik Sandingkan (langkah ini cukup sekali saja untuk PC ini)."),
+                GuideEntry.Step("4.", "Lihat halaman utama Proses Debug Nirkabel di HP, ketik IP:Port utama yang tertera di sana ke kotak atas aplikasi, lalu klik Sambungkan."),
+                GuideEntry.Step("5.", "Setelah status HP bertanda hijau Tersambung, klik Mulai Mirroring. Meskipun kabel USB dicolok untuk cas, koneksi Wi-Fi tidak akan tertimpa."),
 
-                GuideEntry.Heading("Sambung Lewat Kabel USB (Semua Android)"),
-                GuideEntry.Step("1.", "Nyalakan USB Debugging di Opsi Pengembang HP, lalu colok kabel data USB dari HP ke PC."),
-                GuideEntry.Step("2.", "Saat muncul jendela izin di layar HP, centang \"Selalu izinkan\" lalu ketuk Izinkan (Allow), kemudian klik Refresh di aplikasi."),
-                GuideEntry.Step("3.", "Ingin cabut kabel atau kunci koneksi stabil? Klik tombol \"Kunci 5555\". Tunggu status berubah hijau, lalu kabel USB aman dicabut."),
+                GuideEntry.Heading("Cara Sambung Lewat Kabel USB"),
+                GuideEntry.Step("1.", "Pilih tab \"Kabel USB\" di bagian atas aplikasi ini."),
+                GuideEntry.Step("2.", "Nyalakan Debugging USB di Opsi Pengembang HP, lalu colok kabel data USB ke PC."),
+                GuideEntry.Step("3.", "Centang \"Selalu izinkan\" lalu ketuk Izinkan pada layar HP, kemudian klik Muat Ulang. Kamu juga bisa klik \"Pindah ke Tanpa Kabel (Port 5555)\" jika ingin lanjut melepas kabel."),
 
                 GuideEntry.Heading("Memasukkan ke Streamlabs / OBS Studio"),
-                GuideEntry.Step("1.", "Pilih mode \"Layar HP\" (untuk live game) atau \"Kamera Webcam\" (HP jadi facecam jernih tanpa garis menu kamera), lalu klik Mulai Mirroring."),
+                GuideEntry.Step("1.", "Pilih tab \"Layar HP\" (untuk siaran gim) atau \"Kamera HP\" (HP menjadi kamera wajah jernih tanpa tampilan menu), lalu klik Mulai Mirroring."),
                 GuideEntry.Step("2.", "Di Streamlabs atau OBS, tambahkan Source baru > pilih Window Capture."),
-                GuideEntry.Step("3.", "Pada daftar Window, pilih \"[scrcpy.exe]: AlapMirroring\". Jika tampilan hitam, ubah Capture Method menjadi \"Windows 10 (1903 and up)\"."),
+                GuideEntry.Step("3.", "Pada daftar Window, pilih \"[scrcpy.exe]: AlapMirroring\". Jika layar tampak hitam, ubah Capture Method ke \"Windows 10 (1903 and up)\"."),
 
-                GuideEntry.Heading("Tips Biar Lancar & Minim Delay"),
-                GuideEntry.Tip("Gunakan Wi-Fi 5 GHz", "Sinyal Wi-Fi 5 GHz jauh lebih stabil dan responsif dibanding Wi-Fi 2.4 GHz saat live streaming."),
-                GuideEntry.Tip("Gambar Patah-patah?", "Buka menu \"Pengaturan Stream & Log\", ubah Buffer Wi-Fi ke 30 ms atau turunkan Bitrate ke 4M."),
-                GuideEntry.Tip("Biar HP Tidak Panas", "Nyalakan \"Matikan layar fisik HP\". Layar HP akan mati dan dingin, tetapi tampilan di PC tetap menyala normal.")
+                GuideEntry.Heading("Tips Biar Lancar & Minim Jeda"),
+                GuideEntry.Tip("Gunakan Wi-Fi 5 GHz", "Sinyal Wi-Fi 5 GHz jauh lebih stabil dan minim jeda dibanding Wi-Fi 2.4 GHz saat siaran langsung."),
+                GuideEntry.Tip("Gambar Patah-patah?", "Buka menu \"Pengaturan Siaran & Log\", ubah Buffer Wi-Fi ke 30 ms atau turunkan Bitrate ke 4M."),
+                GuideEntry.Tip("Biar HP Tidak Panas", "Nyalakan \"Matikan layar fisik HP\". Layar HP akan gelap dan dingin, tetapi tampilan di PC tetap menyala normal.")
             };
         }
     }
