@@ -132,29 +132,29 @@ namespace AlapMirroring
         {
             return new List<GuideEntry>
             {
-                GuideEntry.Heading("1. Persiapan Pertama di HP (Cukup Sekali)"),
-                GuideEntry.Step("1", "Buka Pengaturan HP > Tentang Ponsel, lalu ketuk Nomor Versi (Build Number) 7 kali cepat sampai muncul pesan Opsi Pengembang aktif."),
-                GuideEntry.Step("2", "Buka menu Opsi Pengembang (Developer Options), lalu aktifkan Wireless Debugging (Proses Debug Nirkabel). Pastikan HP dan PC berada di Wi-Fi yang sama."),
+                GuideEntry.Heading("Persiapan Pertama di HP (Cukup Sekali)"),
+                GuideEntry.Step("1.", "Buka Pengaturan HP > Tentang Ponsel, lalu ketuk Nomor Versi (Build Number) 7 kali cepat sampai muncul pesan Opsi Pengembang aktif."),
+                GuideEntry.Step("2.", "Buka menu Opsi Pengembang (Developer Options), lalu aktifkan Wireless Debugging (Proses Debug Nirkabel). Pastikan HP dan PC berada di Wi-Fi yang sama."),
                 GuideEntry.Note("Khusus Xiaomi / POCO / Redmi: aktifkan juga menu \"USB Debugging (Setelan Keamanan)\" agar layar HP bisa diklik menggunakan mouse PC."),
 
-                GuideEntry.Heading("2. Sambung Tanpa Kabel (Android 11+)"),
-                GuideEntry.Step("1", "Klik tulisan \"HP baru? Pair kode 6 digit\" di halaman utama aplikasi ini."),
-                GuideEntry.Step("2", "Di halaman Wireless Debugging HP, ketuk \"Pair device with pairing code\" (Sambungkan dengan kode). Layar HP akan menampilkan IP:Port Pair dan 6 angka."),
-                GuideEntry.Step("3", "Ketik IP:Port Pair beserta 6 angka tersebut ke aplikasi, lalu klik Pair. Langkah Pair ini hanya perlu dilakukan sekali untuk PC ini."),
-                GuideEntry.Step("4", "Lihat kembali halaman utama Wireless Debugging di HP. Masukkan angka IP:Port utama yang tampil di sana ke kotak atas aplikasi, lalu klik Sambungkan."),
-                GuideEntry.Step("5", "Setelah nama HP muncul bertanda hijau, klik tombol Mulai Mirroring."),
+                GuideEntry.Heading("Sambung Tanpa Kabel (Android 11+)"),
+                GuideEntry.Step("1.", "Klik tulisan \"HP baru? Pair kode 6 digit\" di halaman utama aplikasi ini."),
+                GuideEntry.Step("2.", "Di halaman Wireless Debugging HP, ketuk \"Pair device with pairing code\" (Sambungkan dengan kode). Layar HP akan menampilkan IP:Port Pair dan 6 angka."),
+                GuideEntry.Step("3.", "Ketik IP:Port Pair beserta 6 angka tersebut ke aplikasi, lalu klik Pair. Langkah Pair ini hanya perlu dilakukan sekali untuk PC ini."),
+                GuideEntry.Step("4.", "Lihat kembali halaman utama Wireless Debugging di HP. Masukkan angka IP:Port utama yang tampil di sana ke kotak atas aplikasi, lalu klik Sambungkan."),
+                GuideEntry.Step("5.", "Setelah nama HP muncul bertanda hijau, klik tombol Mulai Mirroring."),
 
-                GuideEntry.Heading("3. Sambung Lewat Kabel USB (Semua Android)"),
-                GuideEntry.Step("1", "Nyalakan USB Debugging di Opsi Pengembang HP, lalu colok kabel data USB dari HP ke PC."),
-                GuideEntry.Step("2", "Saat muncul jendela izin di layar HP, centang \"Selalu izinkan\" lalu ketuk Izinkan (Allow), kemudian klik Refresh di aplikasi."),
-                GuideEntry.Step("3", "Ingin cabut kabel setelah tersambung? Klik tombol \"USB ke Wi-Fi\". Tunggu status berubah hijau, lalu kabel USB aman dicabut."),
+                GuideEntry.Heading("Sambung Lewat Kabel USB (Semua Android)"),
+                GuideEntry.Step("1.", "Nyalakan USB Debugging di Opsi Pengembang HP, lalu colok kabel data USB dari HP ke PC."),
+                GuideEntry.Step("2.", "Saat muncul jendela izin di layar HP, centang \"Selalu izinkan\" lalu ketuk Izinkan (Allow), kemudian klik Refresh di aplikasi."),
+                GuideEntry.Step("3.", "Ingin cabut kabel setelah tersambung? Klik tombol \"USB ke Wi-Fi\". Tunggu status berubah hijau, lalu kabel USB aman dicabut."),
 
-                GuideEntry.Heading("4. Memasukkan ke Streamlabs / OBS Studio"),
-                GuideEntry.Step("1", "Pilih mode \"Layar HP\" (untuk live game) atau \"Kamera Webcam\" (HP jadi facecam jernih tanpa garis menu kamera), lalu klik Mulai Mirroring."),
-                GuideEntry.Step("2", "Di Streamlabs atau OBS, tambahkan Source baru > pilih Window Capture."),
-                GuideEntry.Step("3", "Pada daftar Window, pilih \"[scrcpy.exe]: PhoneStream\". Jika tampilan hitam, ubah Capture Method menjadi \"Windows 10 (1903 and up)\"."),
+                GuideEntry.Heading("Memasukkan ke Streamlabs / OBS Studio"),
+                GuideEntry.Step("1.", "Pilih mode \"Layar HP\" (untuk live game) atau \"Kamera Webcam\" (HP jadi facecam jernih tanpa garis menu kamera), lalu klik Mulai Mirroring."),
+                GuideEntry.Step("2.", "Di Streamlabs atau OBS, tambahkan Source baru > pilih Window Capture."),
+                GuideEntry.Step("3.", "Pada daftar Window, pilih \"[scrcpy.exe]: PhoneStream\". Jika tampilan hitam, ubah Capture Method menjadi \"Windows 10 (1903 and up)\"."),
 
-                GuideEntry.Heading("5. Tips Biar Lancar & Minim Delay"),
+                GuideEntry.Heading("Tips Biar Lancar & Minim Delay"),
                 GuideEntry.Tip("Gunakan Wi-Fi 5 GHz", "Sinyal Wi-Fi 5 GHz jauh lebih stabil dan responsif dibanding Wi-Fi 2.4 GHz saat live streaming."),
                 GuideEntry.Tip("Gambar Patah-patah?", "Buka menu \"Pengaturan Stream & Log\", ubah Buffer Wi-Fi ke 30 ms atau turunkan Bitrate ke 4M."),
                 GuideEntry.Tip("Biar HP Tidak Panas", "Nyalakan \"Matikan layar fisik HP\". Layar HP akan mati dan dingin, tetapi tampilan di PC tetap menyala normal.")
@@ -239,38 +239,27 @@ namespace AlapMirroring
                 if (it.Kind == GuideKind.Heading)
                 {
                     if (i > 0) y += S(12);
-                    int tx = S(10);
-                    int h = Measure(it.Body, HeadingFont, w - tx) + S(2);
+                    int h = Measure(it.Body, HeadingFont, w) + S(2);
                     if (g != null)
                     {
                         int dy = y - scrollOffset;
-                        var bar = new Rectangle(0, dy + S(3), S(3), Math.Max(S(12), h - S(6)));
-                        using (var path = Theme.RoundRect(bar, 2))
-                        using (var b = new SolidBrush(Theme.Accent))
-                            g.FillPath(b, path);
-                        TextRenderer.DrawText(g, it.Body, HeadingFont, new Rectangle(tx, dy, w - tx, h), Theme.Fg, WrapFlags);
+                        TextRenderer.DrawText(g, it.Body, HeadingFont, new Rectangle(0, dy, w, h), Theme.Fg, WrapFlags);
                     }
-                    y += h + S(8);
+                    y += h + S(6);
                 }
                 else if (it.Kind == GuideKind.Step)
                 {
-                    int badgeD = S(20);
-                    int tx = badgeD + S(10);
-                    int tw = w - tx;
-                    int h = Math.Max(badgeD, Measure(it.Body, Theme.FontRegular, tw) + S(2));
+                    int numW = S(20);
+                    int tw = w - numW;
+                    int h = Measure(it.Body, Theme.FontRegular, tw) + S(2);
                     if (g != null)
                     {
                         int dy = y - scrollOffset;
-                        var circle = new Rectangle(0, dy + S(1), badgeD, badgeD);
-                        using (var b = new SolidBrush(Theme.AccentSoft))
-                            g.FillEllipse(b, circle);
-                        using (var p = new Pen(Theme.Accent, 1f))
-                            g.DrawEllipse(p, circle);
-                        TextRenderer.DrawText(g, it.Badge, Theme.FontSmallBold, circle, Theme.AccentHover,
-                            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-                        TextRenderer.DrawText(g, it.Body, Theme.FontRegular, new Rectangle(tx, dy, tw, h), Theme.Muted, WrapFlags);
+                        TextRenderer.DrawText(g, it.Badge, Theme.FontRegular, new Rectangle(0, dy, numW, h), Theme.Muted,
+                            TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPrefix);
+                        TextRenderer.DrawText(g, it.Body, Theme.FontRegular, new Rectangle(numW, dy, tw, h), Theme.Muted, WrapFlags);
                     }
-                    y += h + S(8);
+                    y += h + S(6);
                 }
                 else if (it.Kind == GuideKind.Note)
                 {
