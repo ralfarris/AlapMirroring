@@ -498,6 +498,7 @@ namespace AlapMirroring
 
             ClientSize = new Size(winW, winH);
             ResumeLayout(true);
+            scrollContent.Invalidate(true);
         }
 
         static Label MakeFieldLabel(string text, int x, int y)

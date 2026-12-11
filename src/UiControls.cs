@@ -114,13 +114,15 @@ namespace AlapMirroring
 
         public CardPanel()
         {
-            DoubleBuffered = true;
-            BackColor = Theme.Bg;
+            BackColor = Theme.Card;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            e.Graphics.Clear(Theme.ParentBg(this));
             var r = new Rectangle(0, 0, Width - 1, Height - 1);
             using (var path = Theme.RoundRect(r, Radius))
             using (var b = new SolidBrush(FillColor))
@@ -703,6 +705,7 @@ namespace AlapMirroring
         public readonly TextBox Inner;
         readonly ModernButton dropBtn;
         readonly string placeholder;
+        bool hasDrop;
         public event EventHandler DropClicked;
 
         public override string Text
@@ -713,16 +716,26 @@ namespace AlapMirroring
 
         public bool ShowDropButton
         {
-            get { return dropBtn.Visible; }
-            set { dropBtn.Visible = value; LayoutInner(); }
+            get { return hasDrop; }
+            set
+            {
+                if (hasDrop != value)
+                {
+                    hasDrop = value;
+                    dropBtn.Visible = value;
+                    LayoutInner();
+                    Invalidate();
+                }
+            }
         }
 
         public DarkInput(string cue = "", int maxLen = 0)
         {
             placeholder = cue;
-            DoubleBuffered = true;
-            BackColor = Theme.Card;
+            BackColor = Theme.Input;
             Cursor = Cursors.IBeam;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
 
             Inner = new TextBox
             {
@@ -760,10 +773,10 @@ namespace AlapMirroring
         {
             if (Inner == null || dropBtn == null) return;
             int padX = Theme.S(10);
-            int rightReserve = dropBtn.Visible ? Theme.S(30) : padX;
+            int rightReserve = hasDrop ? Theme.S(30) : padX;
             Inner.Width = Math.Max(20, Width - padX - rightReserve);
-            Inner.Location = new Point(padX, (Height - Inner.PreferredHeight) / 2);
-            if (dropBtn.Visible)
+            Inner.Location = new Point(padX, (Height - Inner.Height) / 2);
+            if (hasDrop)
                 dropBtn.Location = new Point(Width - dropBtn.Width - Theme.S(4), (Height - dropBtn.Height) / 2);
         }
 
