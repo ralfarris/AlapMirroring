@@ -74,8 +74,8 @@ namespace AlapMirroring
         public static GraphicsPath RoundRect(Rectangle r, int radius)
         {
             var path = new GraphicsPath();
-            int d = radius * 2;
-            if (radius <= 0 || r.Width <= d || r.Height <= d)
+            int d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
+            if (d <= 1)
             {
                 path.AddRectangle(r);
                 return path;
@@ -213,6 +213,184 @@ namespace AlapMirroring
 
             TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, fg,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        }
+    }
+
+    sealed class HelpButton : Control
+    {
+        bool hover;
+
+        public HelpButton(string text = "Panduan")
+        {
+            Text = text;
+            Font = Theme.FontSmallBold;
+            Cursor = Cursors.Hand;
+            Height = Theme.S(28);
+            Width = Theme.S(92);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Theme.ParentBg(this));
+
+            var r = new Rectangle(0, 0, Width - 1, Height - 1);
+            Color fill = hover ? Theme.InputHover : Theme.Card;
+            Color border = hover ? Theme.Accent : Theme.CardBorder;
+            using (var path = Theme.RoundRect(r, Height / 2))
+            using (var b = new SolidBrush(fill))
+            using (var p = new Pen(border, 1f))
+            {
+                g.FillPath(b, path);
+                g.DrawPath(p, path);
+            }
+
+            int iconD = Theme.S(15);
+            int ix = Theme.S(9);
+            int iy = (Height - iconD) / 2;
+            Color ringColor = hover ? Theme.AccentHover : Theme.Muted;
+            using (var p = new Pen(ringColor, 1.3f))
+                g.DrawEllipse(p, ix, iy, iconD, iconD);
+
+            TextRenderer.DrawText(g, "?", Theme.FontSmallBold, new Rectangle(ix, iy, iconD + 1, iconD),
+                hover ? Theme.AccentHover : Theme.Fg,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+
+            var textRect = new Rectangle(ix + iconD + Theme.S(5), 0, Width - (ix + iconD + Theme.S(10)), Height);
+            TextRenderer.DrawText(g, Text, Font, textRect, hover ? Theme.Fg : Theme.Muted,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        }
+    }
+
+    sealed class SlimPillScrollbar : Control
+    {
+        static readonly Color ThumbIdle = ColorTranslator.FromHtml("#3B404C");
+        static readonly Color ThumbActive = ColorTranslator.FromHtml("#5B6375");
+
+        int contentHeight = 1;
+        int viewHeight = 1;
+        int value;
+        bool hover;
+        bool dragging;
+        int dragGrabOffset;
+
+        public event EventHandler ValueChanged;
+
+        public int Value
+        {
+            get { return value; }
+            set
+            {
+                int max = Math.Max(0, contentHeight - viewHeight);
+                int clamped = Math.Max(0, Math.Min(max, value));
+                if (this.value != clamped)
+                {
+                    this.value = clamped;
+                    Invalidate();
+                    if (ValueChanged != null) ValueChanged(this, EventArgs.Empty);
+                }
+            }
+        }
+
+        public int MaxScroll { get { return Math.Max(0, contentHeight - viewHeight); } }
+
+        public SlimPillScrollbar()
+        {
+            Width = Theme.S(13);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        public void SetMetrics(int viewH, int contentH)
+        {
+            viewHeight = Math.Max(1, viewH);
+            contentHeight = Math.Max(1, contentH);
+            int max = MaxScroll;
+            if (value > max) value = max;
+            Invalidate();
+        }
+
+        Rectangle ThumbRect()
+        {
+            int padV = Theme.S(6);
+            int trackH = Math.Max(1, Height - padV * 2);
+            int pillW = Math.Max(4, Theme.S(5));
+            int x = Width - pillW - Theme.S(4);
+
+            if (contentHeight <= viewHeight)
+                return Rectangle.Empty;
+
+            int minThumb = Theme.S(28);
+            int thumbH = Math.Max(minThumb, (int)Math.Round((double)viewHeight / contentHeight * trackH));
+            thumbH = Math.Min(trackH, thumbH);
+
+            int travel = Math.Max(1, trackH - thumbH);
+            int max = MaxScroll;
+            int y = padV + (max > 0 ? (int)Math.Round((double)value / max * travel) : 0);
+            return new Rectangle(x, y, pillW, thumbH);
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left || contentHeight <= viewHeight) return;
+            var tr = ThumbRect();
+            if (tr.Contains(e.Location) || (e.Y >= tr.Top && e.Y <= tr.Bottom))
+            {
+                dragging = true;
+                dragGrabOffset = e.Y - tr.Top;
+                Capture = true;
+                Invalidate();
+            }
+            else
+            {
+                JumpToY(e.Y - tr.Height / 2);
+            }
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            if (dragging) JumpToY(e.Y - dragGrabOffset);
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            if (dragging) { dragging = false; Capture = false; Invalidate(); }
+            base.OnMouseUp(e);
+        }
+
+        void JumpToY(int desiredTop)
+        {
+            int padV = Theme.S(6);
+            var tr = ThumbRect();
+            int trackH = Math.Max(1, Height - padV * 2);
+            int travel = Math.Max(1, trackH - tr.Height);
+            double ratio = Math.Max(0.0, Math.Min(1.0, (double)(desiredTop - padV) / travel));
+            Value = (int)Math.Round(ratio * MaxScroll);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Theme.ParentBg(this));
+
+            var tr = ThumbRect();
+            if (tr.IsEmpty) return;
+
+            using (var path = Theme.RoundRect(tr, tr.Width / 2))
+            using (var b = new SolidBrush(hover || dragging ? ThumbActive : ThumbIdle))
+                g.FillPath(b, path);
         }
     }
 

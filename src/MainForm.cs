@@ -36,7 +36,10 @@ namespace AlapMirroring
         bool pairOpen;
         bool advOpen;
 
-        Panel scrollHost;
+        Panel scrollHost, scrollContent;
+        SlimPillScrollbar mainScroll;
+        GuideForm guideWindow;
+        HelpButton btnGuide;
         ModernButton btnRefresh, btnTcpip, btnConnect, btnTogglePair, btnPair, btnListCam, btnToggleAdv, btnShowLog, btnMain;
         CardPanel cardConn, cardMode, cardAdv;
         Panel pnlPair, pnlScreen, pnlCamera, pnlStatus;
@@ -92,9 +95,14 @@ namespace AlapMirroring
             Font = Theme.FontRegular;
 
             int formW = S(464);
-            ClientSize = new Size(formW, S(560));
+            ClientSize = new Size(formW, S(580));
 
-            scrollHost = new Panel { Location = Point.Empty, Width = formW, BackColor = Theme.Bg, AutoScroll = false };
+            scrollHost = new Panel { Location = Point.Empty, Width = formW, BackColor = Theme.Bg };
+            scrollContent = new Panel { Location = Point.Empty, Width = formW, BackColor = Theme.Bg };
+            mainScroll = new SlimPillScrollbar { Width = S(13), Visible = false };
+            mainScroll.ValueChanged += (s, e) => scrollContent.Top = -mainScroll.Value;
+            scrollHost.Controls.Add(mainScroll);
+            scrollHost.Controls.Add(scrollContent);
             Controls.Add(scrollHost);
 
             int padX = S(18);
@@ -105,21 +113,17 @@ namespace AlapMirroring
                 Text = "AlapMirroring", Font = Theme.FontTitle, ForeColor = Theme.Fg,
                 AutoSize = true, Location = new Point(padX, S(14))
             };
-            btnRefresh = new ModernButton("Refresh", BtnKind.Ghost) { Width = S(68), Height = S(28) };
-            btnTcpip = new ModernButton("USB ke Wi-Fi", BtnKind.Ghost) { Width = S(96), Height = S(28) };
-            btnRefresh.Location = new Point(formW - padX - btnRefresh.Width, S(13));
-            btnTcpip.Location = new Point(btnRefresh.Left - S(6) - btnTcpip.Width, S(13));
-            btnRefresh.Click += async (s, e) => await Busy(btnRefresh, RefreshDevices);
-            btnTcpip.Click += async (s, e) => await Busy(btnTcpip, DoUsbToWireless);
-            scrollHost.Controls.Add(lblTitle);
-            scrollHost.Controls.Add(btnTcpip);
-            scrollHost.Controls.Add(btnRefresh);
+            btnGuide = new HelpButton("Panduan") { Width = S(96), Height = S(28) };
+            btnGuide.Location = new Point(formW - padX - btnGuide.Width, S(13));
+            btnGuide.Click += (s, e) => OpenGuide();
+            scrollContent.Controls.Add(lblTitle);
+            scrollContent.Controls.Add(btnGuide);
 
             cardConn = BuildConnectionCard(contentW);
-            scrollHost.Controls.Add(cardConn);
+            scrollContent.Controls.Add(cardConn);
 
             cardMode = BuildModeCard(contentW);
-            scrollHost.Controls.Add(cardMode);
+            scrollContent.Controls.Add(cardMode);
 
             btnToggleAdv = new ModernButton("Pengaturan Stream & Log  ▾", BtnKind.Ghost) { Width = contentW, Height = S(30) };
             btnToggleAdv.Click += (s, e) =>
@@ -129,13 +133,13 @@ namespace AlapMirroring
                 if (advOpen) btnShowLog.Visible = false;
                 Relayout();
             };
-            scrollHost.Controls.Add(btnToggleAdv);
+            scrollContent.Controls.Add(btnToggleAdv);
 
             cardAdv = BuildAdvancedCard(contentW);
-            scrollHost.Controls.Add(cardAdv);
+            scrollContent.Controls.Add(cardAdv);
 
             pnlStatus = BuildStatusBar(contentW);
-            scrollHost.Controls.Add(pnlStatus);
+            scrollContent.Controls.Add(pnlStatus);
 
             btnMain = new ModernButton("Mulai Mirroring", BtnKind.Primary) { Width = contentW, Height = S(46) };
             btnMain.Click += async (s, e) =>
@@ -143,9 +147,28 @@ namespace AlapMirroring
                 if (scrcpyProc == null) await DoStart();
                 else await DoStop();
             };
-            scrollHost.Controls.Add(btnMain);
+            scrollContent.Controls.Add(btnMain);
 
             ResumeLayout(false);
+        }
+
+        void OpenGuide()
+        {
+            if (guideWindow != null && !guideWindow.IsDisposed)
+            {
+                guideWindow.BringToFront();
+                guideWindow.Focus();
+                return;
+            }
+            guideWindow = new GuideForm();
+            guideWindow.Show(this);
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            if (mainScroll != null && mainScroll.Visible)
+                mainScroll.Value -= e.Delta * S(44) / 120;
+            base.OnMouseWheel(e);
         }
 
         CardPanel BuildConnectionCard(int w)
@@ -154,7 +177,22 @@ namespace AlapMirroring
             int pad = S(14);
             int innerW = w - pad * 2;
 
-            devList = new DeviceListControl { Location = new Point(pad, pad), Width = innerW };
+            var lblConn = new Label
+            {
+                Text = "Koneksi Perangkat", Font = Theme.FontSmallBold, ForeColor = Theme.Muted,
+                BackColor = Theme.Card, UseMnemonic = false, AutoSize = true, Location = new Point(pad, S(13))
+            };
+            btnRefresh = new ModernButton("Refresh", BtnKind.Ghost) { Width = S(64), Height = S(24), Font = Theme.FontSmallBold };
+            btnTcpip = new ModernButton("USB ke Wi-Fi", BtnKind.Ghost) { Width = S(88), Height = S(24), Font = Theme.FontSmallBold };
+            btnRefresh.Location = new Point(w - pad - btnRefresh.Width, S(10));
+            btnTcpip.Location = new Point(btnRefresh.Left - S(4) - btnTcpip.Width, S(10));
+            btnRefresh.Click += async (s, e) => await Busy(btnRefresh, RefreshDevices);
+            btnTcpip.Click += async (s, e) => await Busy(btnTcpip, DoUsbToWireless);
+            card.Controls.Add(lblConn);
+            card.Controls.Add(btnTcpip);
+            card.Controls.Add(btnRefresh);
+
+            devList = new DeviceListControl { Location = new Point(pad, S(38)), Width = innerW };
             devList.SetDevices(devices, null);
             devList.SelectionChanged += (s, e) => UpdatePreview();
             devList.DisconnectRequested += async d => await DoDisconnect(d);
@@ -317,7 +355,7 @@ namespace AlapMirroring
             txtLog = new TextBox
             {
                 Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None,
-                ScrollBars = ScrollBars.Vertical, BackColor = Theme.Bg, ForeColor = Theme.Muted,
+                ScrollBars = ScrollBars.None, BackColor = Theme.Bg, ForeColor = Theme.Muted,
                 Font = Theme.FontMono, Location = new Point(S(8), S(6)), Width = innerW - S(16), Height = S(92)
             };
             logWrap.Controls.Add(txtLog);
@@ -369,7 +407,6 @@ namespace AlapMirroring
         void Relayout()
         {
             SuspendLayout();
-            scrollHost.AutoScrollPosition = Point.Empty;
 
             int padX = S(18);
             int padCard = S(14);
@@ -419,11 +456,27 @@ namespace AlapMirroring
 
             int maxH = Screen.FromControl(this).WorkingArea.Height - S(48);
             bool needScroll = totalH > maxH;
-            int winW = S(464) + (needScroll ? SystemInformation.VerticalScrollBarWidth : 0);
+            int winW = S(464) + (needScroll ? S(10) : 0);
             int winH = Math.Min(totalH, maxH);
 
-            scrollHost.AutoScroll = needScroll;
+            scrollContent.Size = new Size(S(464), totalH);
             scrollHost.Size = new Size(winW, winH);
+            if (needScroll)
+            {
+                mainScroll.Location = new Point(winW - mainScroll.Width - S(1), S(4));
+                mainScroll.Height = winH - S(8);
+                mainScroll.SetMetrics(winH, totalH);
+                mainScroll.Visible = true;
+                mainScroll.BringToFront();
+                scrollContent.Top = -mainScroll.Value;
+            }
+            else
+            {
+                mainScroll.Visible = false;
+                mainScroll.Value = 0;
+                scrollContent.Top = 0;
+            }
+
             ClientSize = new Size(winW, winH);
             ResumeLayout(true);
         }
