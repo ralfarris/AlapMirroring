@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+namespace AlapMirroring
+{
+    sealed class AdbDevice
+    {
+        public string Serial;
+        public string State;
+        public string Model = "";
+        public bool IsWifi;
+
+        public string ConnType { get { return IsWifi ? "Wi-Fi" : "USB"; } }
+    }
+
+    sealed class Adb
+    {
+        public const int TimeoutMs = 10000;
+
+        public readonly string BinDir;
+        public readonly string AdbPath;
+        public readonly string ScrcpyPath;
+
+        public Adb(string binDir)
+        {
+            BinDir = binDir;
+            AdbPath = Path.Combine(binDir, "adb.exe");
+            ScrcpyPath = Path.Combine(binDir, "scrcpy.exe");
+        }
+
+        // Always force scrcpy (and anything it spawns) onto the bundled adb to avoid
+        // "adb server version doesn't match this client" with C:\Program Files\platform-tools.
+        public Dictionary<string, string> Env()
+        {
+            return new Dictionary<string, string> { { "ADB", AdbPath } };
+        }
+
+        public Task<ProcResult> Run(string args)
+        {
+            return ProcRunner.RunAsync(AdbPath, args, TimeoutMs, Env());
+        }
+
+        public Task<ProcResult> RunOn(string serial, string args)
+        {
+            return Run("-s " + ProcRunner.Quote(serial) + " " + args);
+        }
+
+        public static List<AdbDevice> ParseDevices(string output)
+        {
+            var list = new List<AdbDevice>();
+            foreach (var raw in output.Split('\n'))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("List of devices") || line.StartsWith("*") || line.StartsWith("adb "))
+                    continue;
+
+                var parts = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 2) continue;
+
+                var dev = new AdbDevice { Serial = parts[0], State = parts[1] };
+                dev.IsWifi = dev.Serial.Contains(":") || dev.Serial.Contains("._adb-tls-connect.");
+                for (int i = 2; i < parts.Length; i++)
+                {
+                    if (parts[i].StartsWith("model:"))
+                        dev.Model = parts[i].Substring(6).Replace('_', ' ');
+                }
+                list.Add(dev);
+            }
+            return list;
+        }
+
+        public static string ParseWlanIp(string output)
+        {
+            var m = Regex.Match(output, @"inet\s+(\d{1,3}(?:\.\d{1,3}){3})/");
+            return m.Success ? m.Groups[1].Value : null;
+        }
+
+        public static string ParseRouteSrcIp(string output)
+        {
+            foreach (var line in output.Split('\n'))
+            {
+                if (!line.Contains("wlan")) continue;
+                var m = Regex.Match(line, @"src\s+(\d{1,3}(?:\.\d{1,3}){3})");
+                if (m.Success) return m.Groups[1].Value;
+            }
+            return null;
+        }
+
+        // adb connect returns exit code 0 even on failure, so inspect the text.
+        public static bool ConnectSucceeded(ProcResult r)
+        {
+            if (r.TimedOut || r.StartError != null) return false;
+            var o = r.Output.ToLowerInvariant();
+            if (o.Contains("failed") || o.Contains("cannot") || o.Contains("unable")) return false;
+            return o.Contains("connected to");
+        }
+
+        public static bool PairSucceeded(ProcResult r)
+        {
+            return !r.TimedOut && r.StartError == null && r.Output.ToLowerInvariant().Contains("successfully paired");
+        }
+
+        public static List<string> ParseCameraSizes(string output)
+        {
+            var sizes = new List<string>();
+            foreach (Match m in Regex.Matches(output, @"^\s*-\s*(\d{2,5}x\d{2,5})\s*$", RegexOptions.Multiline))
+            {
+                var s = m.Groups[1].Value;
+                if (!sizes.Contains(s)) sizes.Add(s);
+            }
+            return sizes;
+        }
+    }
+}
