@@ -1416,7 +1416,7 @@ namespace AlapMirroring
             if (p == null)
             {
                 // Stop only AlapMirroring's private daemon (port 5047); never touches default port 5037.
-                try { ProcRunner.RunAsync(adb.AdbPath, "kill-server", 1500, adb.Env()); } catch { }
+                try { ProcRunner.RunAsync(adb.AdbPath, "kill-server", 1500, adb.Env()).Wait(1200); } catch { }
                 return;
             }
             btnMain.Enabled = false;
@@ -1443,7 +1443,7 @@ namespace AlapMirroring
             if (p == null)
             {
                 // Stop only AlapMirroring's private daemon (port 5047); never touches default port 5037.
-                try { ProcRunner.RunAsync(adb.AdbPath, "kill-server", 1500, adb.Env()); } catch { }
+                try { ProcRunner.RunAsync(adb.AdbPath, "kill-server", 1500, adb.Env()).Wait(1200); } catch { }
                 return;
             }
             try
