@@ -25,13 +25,16 @@ $cfgT = $asm.GetType('AlapMirroring.AppConfig')
 $cfg = [Activator]::CreateInstance($cfgT)
 $cmd = $asm.GetType('AlapMirroring.ScrcpyCommand').GetMethod('Build', $bf)
 $a = ($cmd.Invoke($null, @($cfg, '192.168.1.7:5555'))) -join ' '
-Check 'screen default' ($a -eq '--serial=192.168.1.7:5555 --video-codec=h264 --video-bit-rate=8M --render-driver=direct3d --max-fps=60 --window-title=PhoneStream')
+Check 'screen default' ($a -eq '--serial=192.168.1.7:5555 --video-codec=h264 --video-bit-rate=8M --render-driver=direct3d --max-size=1080 --max-fps=60 --window-title=AlapMirroring')
 $cfg.Mode = 'camera'; $cfg.CameraFlip = $true; $cfg.DisplayBufferMs = 30; $cfg.CameraFacing = 'front'
 $a = ($cmd.Invoke($null, @($cfg, $null))) -join ' '
-Check 'camera' ($a -eq '--video-codec=h264 --video-bit-rate=8M --render-driver=direct3d --video-source=camera --camera-facing=front --camera-size=1920x1080 --camera-fps=30 --display-orientation=flip0 --no-audio --display-buffer=30 --window-title=PhoneStream')
-$cfg.Mode = 'screen'; $cfg.MaxSize = '1080'; $cfg.ForwardAudio = $false; $cfg.TurnScreenOff = $true; $cfg.WindowTitle = 'Phone Stream'
+Check 'camera' ($a -eq '--video-codec=h264 --video-bit-rate=8M --render-driver=direct3d --video-source=camera --camera-facing=front --camera-size=1920x1080 --camera-fps=30 --display-orientation=flip0 --no-audio --display-buffer=30 --window-title=AlapMirroring')
+$cfg.Mode = 'screen'; $cfg.MaxSize = '1080'; $cfg.ForwardAudio = $false; $cfg.TurnScreenOff = $true; $cfg.WindowTitle = 'Alap Mirroring'
 $list = $cmd.Invoke($null, @($cfg, $null))
 $j = $asm.GetType('AlapMirroring.ProcRunner').GetMethod('JoinArgs', $bf).Invoke($null, @(,$list))
-Check 'screen opts + quoting' ($j -like '*--max-size=1080 --max-fps=60 --no-audio --turn-screen-off --stay-awake --display-buffer=30 "--window-title=Phone Stream"')
+Check 'screen opts + quoting' ($j -like '*--max-size=1080 --max-fps=60 --no-audio --turn-screen-off --stay-awake --display-buffer=30 "--window-title=Alap Mirroring"')
+$cfg.ControlFromPc = $false
+$aNoCtrl = ($cmd.Invoke($null, @($cfg, $null))) -join ' '
+Check 'no-control suppresses turn-screen-off' ($aNoCtrl -like '*--no-control*' -and $aNoCtrl -notlike '*--turn-screen-off*')
 
 if ($fail) { "FAILED: $fail"; exit 1 } else { "ALL PASS" }

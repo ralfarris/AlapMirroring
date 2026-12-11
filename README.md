@@ -36,9 +36,9 @@ Catatan versi: scrcpy 2.4 belum punya `--video-buffer` (baru ada di 3.x), jadi d
 
 ## Capture ke Streamlabs OBS
 
-1. Klik **Start**, tunggu window `PhoneStream` muncul.
+1. Klik **Mulai Mirroring**, tunggu window `AlapMirroring` muncul.
 2. Streamlabs: **Add Source > Window Capture**.
-3. Window: `[scrcpy.exe]: PhoneStream`. Capture method: **Windows 10 (1903 and up)** jika hasilnya hitam dengan metode lain.
+3. Window: `[scrcpy.exe]: AlapMirroring`. Capture method: **Windows 10 (1903 and up)** jika hasilnya hitam dengan metode lain.
 4. Judul window tetap (`--window-title`), jadi source langsung mengenali window di sesi berikutnya.
 
 Opsi **Tutup launcher otomatis** membuat hanya `scrcpy.exe` yang tetap berjalan selama live.

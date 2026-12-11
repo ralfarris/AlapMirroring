@@ -147,12 +147,12 @@ namespace AlapMirroring
                 GuideEntry.Heading("Sambung Lewat Kabel USB (Semua Android)"),
                 GuideEntry.Step("1.", "Nyalakan USB Debugging di Opsi Pengembang HP, lalu colok kabel data USB dari HP ke PC."),
                 GuideEntry.Step("2.", "Saat muncul jendela izin di layar HP, centang \"Selalu izinkan\" lalu ketuk Izinkan (Allow), kemudian klik Refresh di aplikasi."),
-                GuideEntry.Step("3.", "Ingin cabut kabel setelah tersambung? Klik tombol \"USB ke Wi-Fi\". Tunggu status berubah hijau, lalu kabel USB aman dicabut."),
+                GuideEntry.Step("3.", "Ingin cabut kabel atau kunci koneksi stabil? Klik tombol \"Kunci 5555\". Tunggu status berubah hijau, lalu kabel USB aman dicabut."),
 
                 GuideEntry.Heading("Memasukkan ke Streamlabs / OBS Studio"),
                 GuideEntry.Step("1.", "Pilih mode \"Layar HP\" (untuk live game) atau \"Kamera Webcam\" (HP jadi facecam jernih tanpa garis menu kamera), lalu klik Mulai Mirroring."),
                 GuideEntry.Step("2.", "Di Streamlabs atau OBS, tambahkan Source baru > pilih Window Capture."),
-                GuideEntry.Step("3.", "Pada daftar Window, pilih \"[scrcpy.exe]: PhoneStream\". Jika tampilan hitam, ubah Capture Method menjadi \"Windows 10 (1903 and up)\"."),
+                GuideEntry.Step("3.", "Pada daftar Window, pilih \"[scrcpy.exe]: AlapMirroring\". Jika tampilan hitam, ubah Capture Method menjadi \"Windows 10 (1903 and up)\"."),
 
                 GuideEntry.Heading("Tips Biar Lancar & Minim Delay"),
                 GuideEntry.Tip("Gunakan Wi-Fi 5 GHz", "Sinyal Wi-Fi 5 GHz jauh lebih stabil dan responsif dibanding Wi-Fi 2.4 GHz saat live streaming."),

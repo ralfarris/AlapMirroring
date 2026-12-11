@@ -394,6 +394,96 @@ namespace AlapMirroring
         }
     }
 
+    sealed class LogView : Control
+    {
+        const TextFormatFlags LineFlags = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.Left | TextFormatFlags.Top;
+        readonly List<string> lines = new List<string>();
+        readonly SlimPillScrollbar bar;
+        int totalH;
+
+        public LogView(SlimPillScrollbar scrollbar)
+        {
+            bar = scrollbar;
+            BackColor = Theme.Bg;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            bar.ValueChanged += (s, e) => Invalidate();
+        }
+
+        public void Append(string line)
+        {
+            if (lines.Count >= 400) lines.RemoveRange(0, 100);
+            lines.Add(line);
+            Recalc(true);
+            Invalidate();
+        }
+
+        public string GetAllText()
+        {
+            return string.Join(Environment.NewLine, lines.ToArray());
+        }
+
+        public void ScrollToBottom()
+        {
+            Recalc(true);
+            Invalidate();
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            Recalc(false);
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            bar.Value -= e.Delta * Theme.S(32) / 120;
+            base.OnMouseWheel(e);
+        }
+
+        void Recalc(bool stickBottom)
+        {
+            int w = Math.Max(60, Width - Theme.S(4));
+            int y = Theme.S(4);
+            for (int i = 0; i < lines.Count; i++)
+                y += MeasureLine(lines[i], w) + Theme.S(2);
+            totalH = y + Theme.S(4);
+            bar.SetMetrics(Height, totalH);
+            if (stickBottom) bar.Value = bar.MaxScroll;
+        }
+
+        static int MeasureLine(string text, int w)
+        {
+            return TextRenderer.MeasureText(text, Theme.FontMono, new Size(w, 0), LineFlags).Height;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(BackColor);
+            int w = Math.Max(60, Width - Theme.S(4));
+            int y = Theme.S(4) - bar.Value;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                string s = lines[i];
+                int h = MeasureLine(s, w);
+                if (y + h >= 0 && y <= Height)
+                {
+                    Color c = Theme.Muted;
+                    var low = s.ToLowerInvariant();
+                    if (low.Contains("error") || low.Contains("gagal") || low.Contains("timeout") || low.Contains("refused"))
+                        c = Theme.DangerHover;
+                    else if (low.Contains("warn") || low.Contains("disconnected") || low.Contains("allow") || low.Contains("izinkan"))
+                        c = Theme.Warn;
+                    else if (low.Contains("berhasil") || low.Contains("tersambung") || low.Contains("aktif") || low.Contains("stabil"))
+                        c = Theme.AccentHover;
+                    TextRenderer.DrawText(g, s, Theme.FontMono, new Rectangle(0, y, w, h + 2), c, LineFlags);
+                }
+                y += h + Theme.S(2);
+            }
+        }
+    }
+
     sealed class SegmentedTabs : Control
     {
         readonly string[] labels;

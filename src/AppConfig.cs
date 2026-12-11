@@ -14,12 +14,14 @@ namespace AlapMirroring
 
         public string Mode = "screen"; // "screen" | "camera"
 
-        public string MaxSize = "Asli / Default";
+        public string MaxSize = "1080";
         public string MaxFps = "60";
         public string BitRate = "8M";
         public string Codec = "h264";
         public bool ForwardAudio = true;
         public bool TurnScreenOff = false;
+        public bool ControlFromPc = true;
+        public bool LockPort5555 = true;
 
         public string CameraFacing = "back";
         public string CameraSize = "1920x1080";
@@ -29,7 +31,7 @@ namespace AlapMirroring
 
         public bool AlwaysOnTop = false;
         public bool Fullscreen = false;
-        public string WindowTitle = "PhoneStream";
+        public string WindowTitle = "AlapMirroring";
         public int DisplayBufferMs = 0;
         public bool AboveNormalPriority = true;
         public bool AutoCloseLauncher = false;
@@ -52,6 +54,8 @@ namespace AlapMirroring
                 var cfg = new JavaScriptSerializer().Deserialize<AppConfig>(File.ReadAllText(path, Encoding.UTF8));
                 if (cfg == null) return new AppConfig();
                 if (cfg.ConnectHistory == null) cfg.ConnectHistory = new List<string>();
+                if (string.IsNullOrEmpty(cfg.WindowTitle) || cfg.WindowTitle == "PhoneStream")
+                    cfg.WindowTitle = "AlapMirroring";
                 return cfg;
             }
             catch (ArgumentException ex)
@@ -98,7 +102,11 @@ namespace AlapMirroring
                 if (int.TryParse(c.MaxSize, out maxSize) && maxSize > 0) a.Add("--max-size=" + maxSize);
                 a.Add("--max-fps=" + c.MaxFps);
                 if (!c.ForwardAudio) a.Add("--no-audio");
-                if (c.TurnScreenOff)
+                if (!c.ControlFromPc)
+                {
+                    a.Add("--no-control");
+                }
+                else if (c.TurnScreenOff)
                 {
                     a.Add("--turn-screen-off");
                     a.Add("--stay-awake");
