@@ -131,6 +131,7 @@ namespace AlapMirroring
                 e.Graphics.FillPath(b, path);
                 e.Graphics.DrawPath(p, path);
             }
+            base.OnPaint(e);
         }
     }
 

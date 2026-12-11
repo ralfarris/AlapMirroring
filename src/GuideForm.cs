@@ -137,12 +137,10 @@ namespace AlapMirroring
                 GuideEntry.Step("2.", "Buka menu Opsi Pengembang, lalu aktifkan Proses Debug Nirkabel (Wireless Debugging). Pastikan HP dan PC berada di Wi-Fi yang sama."),
                 GuideEntry.Note("Khusus Xiaomi / POCO / Redmi: aktifkan juga menu \"Debugging USB (Setelan Keamanan)\" jika ingin mengklik layar HP memakai mouse PC."),
 
-                GuideEntry.Heading("Cara Sambung Tanpa Kabel (Wi-Fi)"),
-                GuideEntry.Step("1.", "Pilih tab \"Tanpa Kabel (Wi-Fi)\" di bagian paling atas aplikasi ini."),
-                GuideEntry.Step("2.", "Untuk HP baru, klik \"HP baru? Sandingkan kode 6 angka\". Di menu Proses Debug Nirkabel HP, ketuk \"Sandingkan perangkat dengan kode\" untuk melihat IP:Port Sanding dan 6 angka."),
-                GuideEntry.Step("3.", "Masukkan IP:Port Sanding dan 6 angka tersebut, lalu klik Sandingkan (langkah ini cukup sekali saja untuk PC ini)."),
-                GuideEntry.Step("4.", "Lihat halaman utama Proses Debug Nirkabel di HP, ketik IP:Port utama yang tertera di sana ke kotak atas aplikasi, lalu klik Sambungkan."),
-                GuideEntry.Step("5.", "Setelah status HP bertanda hijau Tersambung, klik Mulai Mirroring. Meskipun kabel USB dicolok untuk cas, koneksi Wi-Fi tidak akan tertimpa."),
+                GuideEntry.Heading("Cara Sambung Tanpa Kabel — Setara Kabel (Hotspot PC 5 GHz)"),
+                GuideEntry.Step("1.", "Pilih tab \"Tanpa Kabel (Wi-Fi)\", lalu klik \"Aktifkan\" pada kotak Hotspot Langsung PC 5 GHz."),
+                GuideEntry.Step("2.", "Sambungkan Wi-Fi HP kamu langsung ke nama Wi-Fi & sandi Hotspot PC yang muncul di kotak tersebut (jarak dekat tanpa lewat router luar, jeda < 2 ms)."),
+                GuideEntry.Step("3.", "Klik \"Muat Ulang\". Jika HP baru pertama kali, lakukan Sandingkan kode 6 angka sekali saja, lalu klik Sambungkan dan Mulai Mirroring."),
 
                 GuideEntry.Heading("Cara Sambung Lewat Kabel USB"),
                 GuideEntry.Step("1.", "Pilih tab \"Kabel USB\" di bagian atas aplikasi ini."),

@@ -12,6 +12,7 @@ namespace AlapMirroring
         public string State;
         public string Model = "";
         public bool IsWifi;
+        public bool IsDirectHotspot;
         public string WifiBand = "";
 
         public string BadgeText
@@ -19,6 +20,7 @@ namespace AlapMirroring
             get
             {
                 if (!IsWifi) return "USB";
+                if (IsDirectHotspot) return WifiBand == "5G" ? "Hotspot 5G" : "Hotspot PC";
                 return string.IsNullOrEmpty(WifiBand) ? "Wi-Fi" : "Wi-Fi " + WifiBand;
             }
         }

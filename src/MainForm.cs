@@ -24,8 +24,8 @@ namespace AlapMirroring
         static readonly string[] CamFpsKeys = { "30", "60" };
         static readonly string[] CamFpsLabels = { "30 FPS", "60 FPS" };
         static readonly string[] DefaultCamSizes = { "1920x1080", "1280x720" };
-        static readonly int[] BufferValues = { 0, 50, 100 };
-        static readonly string[] BufferLabels = { "0 ms (Kabel USB)", "50 ms (Stabil Wi-Fi)", "100 ms (Anti Patah 2.4G)" };
+        static readonly int[] BufferValues = { -1, 0, 20, 50, 100 };
+        static readonly string[] BufferLabels = { "Otomatis (Pintar)", "0 ms (Kabel USB)", "20 ms (Hotspot 5G)", "50 ms (Wi-Fi 5G)", "100 ms (Anti Patah 2.4G)" };
 
         readonly Adb adb;
         readonly string cfgPath;
@@ -40,8 +40,8 @@ namespace AlapMirroring
         SlimPillScrollbar mainScroll;
         GuideForm guideWindow;
         HelpButton btnGuide;
-        ModernButton btnRefresh, btnTcpip, btnConnect, btnTogglePair, btnPair, btnListCam, btnToggleAdv, btnShowLog, btnMain;
-        CardPanel cardConn, cardMode, cardAdv;
+        ModernButton btnRefresh, btnHotspot, btnTcpip, btnConnect, btnTogglePair, btnPair, btnListCam, btnToggleAdv, btnShowLog, btnMain;
+        CardPanel cardConn, cardHotspot, cardMode, cardAdv;
         Panel pnlPair, pnlScreen, pnlCamera, pnlStatus;
         DeviceListControl devList;
         DarkInput inConnect, inPairAddr, inPairCode, inTitle, inCmd;
@@ -51,6 +51,9 @@ namespace AlapMirroring
         ToggleRow tgAudio, tgControl, tgScreenOff, tgFlip, tgMuteMic, tgOnTop, tgFullscreen, tgPriority, tgLock5555, tgAutoClose;
         LogView logView;
         string lastScrcpyIssue;
+        HotspotStatus hotspot = new HotspotStatus();
+        WlanLowLatencySession wlanSession;
+        PhoneRadioOptimizer phoneOpt;
 
         StatusTone statusTone = StatusTone.Idle;
         string statusText = "Siap.";
@@ -216,7 +219,11 @@ namespace AlapMirroring
             };
             card.Controls.Add(tabsConn);
 
-            devList = new DeviceListControl { Location = new Point(pad, tabsConn.Bottom + S(10)), Width = innerW };
+            cardHotspot = BuildHotspotStrip(innerW);
+            cardHotspot.Location = new Point(pad, tabsConn.Bottom + S(8));
+            card.Controls.Add(cardHotspot);
+
+            devList = new DeviceListControl { Location = new Point(pad, cardHotspot.Bottom + S(8)), Width = innerW };
             devList.SetDevices(devices, null);
             devList.SelectionChanged += (s, e) => UpdatePreview();
             devList.DisconnectRequested += async d => await DoDisconnect(d);
@@ -273,6 +280,80 @@ namespace AlapMirroring
             card.Controls.Add(pnlPair);
 
             return card;
+        }
+
+        CardPanel BuildHotspotStrip(int w)
+        {
+            var box = new CardPanel
+            {
+                Width = w, Height = S(48),
+                FillColor = Theme.Bg, BorderColor = Theme.CardBorder, Radius = S(8)
+            };
+            btnHotspot = new ModernButton("Aktifkan", BtnKind.Secondary)
+            {
+                Width = S(84), Height = S(28), Font = Theme.FontSmallBold,
+                Location = new Point(w - S(94), S(10))
+            };
+            btnHotspot.Click += async (s, e) => await Busy(btnHotspot, DoToggleHotspot);
+            box.Controls.Add(btnHotspot);
+
+            box.Paint += (s, e) =>
+            {
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                int dot = S(8);
+                Color dotCol = hotspot.IsOn ? (hotspot.Is5Ghz ? Theme.Accent : Theme.Warn) : Theme.Subtle;
+                using (var b = new SolidBrush(dotCol))
+                    g.FillEllipse(b, S(12), S(12), dot, dot);
+
+                int textW = btnHotspot.Left - S(32);
+                string title = hotspot.IsOn
+                    ? (hotspot.Is5Ghz ? "Hotspot PC 5 GHz Aktif (Setara Kabel)" : "Hotspot PC Aktif (2.4 GHz)")
+                    : "Hotspot Langsung PC 5 GHz (Setara Kabel)";
+                string sub = hotspot.IsOn
+                    ? "Sambung Wi-Fi HP ke: " + hotspot.Ssid + "   ·   Sandi: " + hotspot.Passphrase
+                    : "Nyalakan agar HP nyambung langsung ke PC tanpa lewat router";
+
+                TextRenderer.DrawText(g, title, Theme.FontSmallBold, new Rectangle(S(26), S(6), textW, S(18)),
+                    hotspot.IsOn ? Theme.AccentHover : Theme.Fg, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(g, sub, Theme.FontSmall, new Rectangle(S(26), S(24), textW, S(18)),
+                    Theme.Muted, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            };
+            return box;
+        }
+
+        async Task DoToggleHotspot()
+        {
+            bool targetOn = !hotspot.IsOn;
+            SetStatus(StatusTone.Busy, targetOn ? "Menyalakan Hotspot PC 5 GHz..." : "Mematikan Hotspot PC...");
+            hotspot = await DirectHotspot.SetEnabledAsync(targetOn);
+            UpdateHotspotStripVisual();
+            if (hotspot.Error != null)
+            {
+                SetStatus(StatusTone.Error, "Hotspot gagal: " + hotspot.Error);
+                return;
+            }
+            if (hotspot.IsOn)
+            {
+                SetStatus(StatusTone.Ok, "Hotspot 5 GHz '" + hotspot.Ssid + "' aktif! Sambungkan Wi-Fi HP ke '" + hotspot.Ssid + "', lalu klik Muat Ulang.");
+                await RefreshDevices();
+            }
+            else
+            {
+                SetStatus(StatusTone.Idle, "Hotspot PC dimatikan.");
+                await RefreshDevices();
+            }
+        }
+
+        void UpdateHotspotStripVisual()
+        {
+            if (cardHotspot == null) return;
+            cardHotspot.Visible = hotspot.Supported && IsWifiTab;
+            cardHotspot.BorderColor = hotspot.IsOn ? Theme.Accent : Theme.CardBorder;
+            btnHotspot.Text = hotspot.IsOn ? "Matikan" : "Aktifkan";
+            btnHotspot.Kind = hotspot.IsOn ? BtnKind.Ghost : BtnKind.Secondary;
+            btnHotspot.Invalidate();
+            cardHotspot.Invalidate();
         }
 
         CardPanel BuildModeCard(int w)
@@ -460,8 +541,20 @@ namespace AlapMirroring
             int padX = S(18);
             int padCard = S(14);
 
-            int cy = devList.Bottom + S(10);
             bool wifiTab = IsWifiTab;
+            bool showHs = wifiTab && hotspot.Supported;
+            cardHotspot.Visible = showHs;
+            if (showHs)
+            {
+                cardHotspot.Location = new Point(padCard, tabsConn.Bottom + S(8));
+                devList.Location = new Point(padCard, cardHotspot.Bottom + S(8));
+            }
+            else
+            {
+                devList.Location = new Point(padCard, tabsConn.Bottom + S(10));
+            }
+
+            int cy = devList.Bottom + S(10);
             inConnect.Visible = wifiTab;
             btnConnect.Visible = wifiTab;
             btnTogglePair.Visible = wifiTab;
@@ -691,7 +784,7 @@ namespace AlapMirroring
         void UpdatePreview()
         {
             var dev = devList.SelectedDevice;
-            inCmd.Text = "scrcpy.exe " + ProcRunner.JoinArgs(ScrcpyCommand.Build(cfg, dev != null ? dev.Serial : null));
+            inCmd.Text = "scrcpy.exe " + ProcRunner.JoinArgs(ScrcpyCommand.Build(cfg, dev != null ? dev.Serial : null, dev));
         }
 
         void RefreshHistoryState()
@@ -780,10 +873,56 @@ namespace AlapMirroring
 
         async Task RefreshDevices()
         {
+            hotspot = await DirectHotspot.QueryAsync();
+            UpdateHotspotStripVisual();
+            string hsPrefix = DirectHotspot.FindHotspotGatewayPrefix();
+
             var r = await adb.Run("devices -l");
             if (!r.Ok) { LogResult("adb devices", r); SetStatus(StatusTone.Error, "Gagal mengecek daftar HP."); return; }
 
             var parsed = Adb.ParseDevices(r.Output);
+
+            // Auto-connect phone on PC 5GHz Hotspot if it joined 'Alapos' and isn't connected on Wi-Fi yet
+            if (hotspot.IsOn && hotspot.ClientIps.Count > 0)
+            {
+                foreach (var clientIp in hotspot.ClientIps)
+                {
+                    bool alreadyActive = parsed.Exists(d => d.IsWifi && d.State == "device" && d.Serial.StartsWith(clientIp + ":"));
+                    if (alreadyActive) continue;
+
+                    string target5555 = clientIp + ":5555";
+                    var cr = await adb.Run("connect " + target5555);
+                    if (!Adb.ConnectSucceeded(cr))
+                    {
+                        var usbDev = parsed.Find(d => !d.IsWifi && d.State == "device");
+                        if (usbDev != null)
+                        {
+                            var wr = await adb.RunOn(usbDev.Serial, "shell ip -f inet addr show wlan0");
+                            if (wr.Ok && Adb.ParseWlanIp(wr.Output) == clientIp)
+                            {
+                                await adb.RunOn(usbDev.Serial, "tcpip 5555");
+                                await Task.Delay(1200);
+                                cr = await adb.Run("connect " + target5555);
+                            }
+                        }
+                    }
+                    if (Adb.ConnectSucceeded(cr))
+                    {
+                        cfg.RememberAddress(target5555);
+                        cfg.LastSerial = target5555;
+                        SaveConfig();
+                        inConnect.Text = target5555;
+                        RefreshHistoryState();
+                        r = await adb.Run("devices -l");
+                        if (r.Ok) parsed = Adb.ParseDevices(r.Output);
+                    }
+                    else if (!inConnect.Text.StartsWith(clientIp + ":"))
+                    {
+                        inConnect.Text = clientIp + ":";
+                    }
+                }
+            }
+
             var activeIps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var d in parsed)
             {
@@ -808,6 +947,7 @@ namespace AlapMirroring
             {
                 if (d.IsWifi && d.State == "device")
                 {
+                    d.IsDirectHotspot = d.Serial.StartsWith(hsPrefix);
                     var wr = await adb.RunOn(d.Serial, "shell cmd wifi status");
                     if (wr.Ok) d.WifiBand = Adb.ParseWifiBand(wr.Output);
                 }
@@ -828,14 +968,21 @@ namespace AlapMirroring
         {
             var active = devList.SelectedDevice;
             if (active == null)
-                UpdateStatusQuiet(StatusTone.Idle, IsWifiTab
-                    ? "Mode Tanpa Kabel (Wi-Fi). Sambungkan IP:Port HP untuk mulai."
-                    : "Mode Kabel USB. Colok kabel data USB ke HP untuk mulai.");
+            {
+                if (IsWifiTab && hotspot.IsOn)
+                    UpdateStatusQuiet(StatusTone.Ok, "Sambungkan Wi-Fi HP ke '" + hotspot.Ssid + "', lalu klik Muat Ulang / Sambungkan.");
+                else
+                    UpdateStatusQuiet(StatusTone.Idle, IsWifiTab
+                        ? "Mode Tanpa Kabel (Wi-Fi). Nyalakan Hotspot PC 5 GHz di atas agar setara kabel."
+                        : "Mode Kabel USB. Colok kabel data USB ke HP untuk mulai.");
+            }
             else if (active.State == "device")
             {
                 string label = string.IsNullOrEmpty(active.Model) ? active.Serial : active.Model;
-                if (active.IsWifi && active.WifiBand == "2.4G")
-                    UpdateStatusQuiet(StatusTone.Warn, label + " di Wi-Fi 2.4 GHz (pindah Wi-Fi HP ke 5 GHz agar lebih mulus).");
+                if (active.IsDirectHotspot && active.WifiBand != "2.4G")
+                    UpdateStatusQuiet(StatusTone.Ok, label + " di Hotspot PC 5 GHz — Mode Setara Kabel siap!");
+                else if (active.IsWifi && active.WifiBand == "2.4G")
+                    UpdateStatusQuiet(StatusTone.Warn, label + " di Wi-Fi 2.4 GHz (pindah Wi-Fi HP ke Hotspot '" + (hotspot.Ssid.Length > 0 ? hotspot.Ssid : "PC 5G") + "' agar setara kabel).");
                 else
                     UpdateStatusQuiet(StatusTone.Ok, label + (active.IsWifi ? " tersambung via Wi-Fi." : " tersambung via Kabel USB."));
             }
@@ -1084,10 +1231,21 @@ namespace AlapMirroring
             SyncConfigFromUi();
             string serial;
             if (!ResolveSerial(out serial)) return;
+            var targetDev = devices.Find(d => d.Serial == serial);
             cfg.LastSerial = serial;
             SaveConfig();
 
-            var args = ProcRunner.JoinArgs(ScrcpyCommand.Build(cfg, serial));
+            if (targetDev != null && targetDev.IsWifi)
+            {
+                ReleaseWirelessBoostSync();
+                wlanSession = WlanLowLatencySession.Acquire();
+                if (wlanSession.Summary.Length > 0) Log("Optimasi Wi-Fi PC: " + wlanSession.Summary);
+                phoneOpt = new PhoneRadioOptimizer(adb, serial);
+                string phoneSummary = await phoneOpt.ApplyAsync();
+                if (phoneSummary.Length > 0) Log("Optimasi Radio HP: " + phoneSummary);
+            }
+
+            var args = ProcRunner.JoinArgs(ScrcpyCommand.Build(cfg, serial, targetDev));
             var psi = new ProcessStartInfo(adb.ScrcpyPath, args)
             {
                 UseShellExecute = false,
@@ -1155,7 +1313,38 @@ namespace AlapMirroring
             }
 
             SetStatus(StatusTone.Ok, "Aktif (\"" + cfg.WindowTitle + "\") — siap di-capture di Streamlabs / OBS.");
-            if (cfg.AutoCloseLauncher) Close();
+            if (cfg.AutoCloseLauncher)
+            {
+                if (wlanSession != null || phoneOpt != null)
+                {
+                    ShowInTaskbar = false;
+                    Hide();
+                }
+                else
+                {
+                    Close();
+                }
+            }
+        }
+
+        void ReleaseWirelessBoostSync()
+        {
+            if (wlanSession != null)
+            {
+                wlanSession.Dispose();
+                wlanSession = null;
+            }
+        }
+
+        async Task ReleaseWirelessBoostAsync()
+        {
+            ReleaseWirelessBoostSync();
+            if (phoneOpt != null)
+            {
+                var opt = phoneOpt;
+                phoneOpt = null;
+                await opt.RestoreAsync();
+            }
         }
 
         void UpdateMainButton(bool running)
@@ -1189,6 +1378,12 @@ namespace AlapMirroring
             try { code = p.ExitCode; }
             catch (InvalidOperationException) { code = -1; }
             scrcpyProc = null;
+            await ReleaseWirelessBoostAsync();
+            if (!Visible && cfg.AutoCloseLauncher)
+            {
+                Close();
+                return;
+            }
             UpdateMainButton(false);
             btnMain.Enabled = true;
             if (code == 0)
@@ -1228,6 +1423,13 @@ namespace AlapMirroring
         {
             SyncConfigFromUi();
             SaveConfig();
+            ReleaseWirelessBoostSync();
+            if (phoneOpt != null)
+            {
+                var opt = phoneOpt;
+                phoneOpt = null;
+                try { opt.RestoreAsync().Wait(2000); } catch { }
+            }
             var p = scrcpyProc;
             if (p == null) return;
             try

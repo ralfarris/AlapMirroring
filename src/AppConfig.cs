@@ -17,7 +17,7 @@ namespace AlapMirroring
 
         public string MaxSize = "1080";
         public string MaxFps = "60";
-        public string BitRate = "4M";
+        public string BitRate = "6M";
         public string Codec = "h264";
         public bool ForwardAudio = true;
         public bool TurnScreenOff = false;
@@ -33,7 +33,7 @@ namespace AlapMirroring
         public bool AlwaysOnTop = false;
         public bool Fullscreen = false;
         public string WindowTitle = "AlapMirroring";
-        public int DisplayBufferMs = 50;
+        public int DisplayBufferMs = -1; // -1 = Auto adaptive
         public bool AboveNormalPriority = true;
         public bool AutoCloseLauncher = false;
 
@@ -80,11 +80,25 @@ namespace AlapMirroring
     {
         public static List<string> Build(AppConfig c, string serial)
         {
+            return Build(c, serial, null);
+        }
+
+        public static List<string> Build(AppConfig c, string serial, AdbDevice dev)
+        {
             var a = new List<string>();
             if (!string.IsNullOrEmpty(serial)) a.Add("--serial=" + serial);
 
+            bool isWifi = dev != null ? dev.IsWifi : (!string.IsNullOrEmpty(serial) && (serial.Contains(":") || serial.Contains("._adb-tls-connect.")));
+            bool isHotspot5G = dev != null && dev.IsDirectHotspot && dev.WifiBand != "2.4G";
+            bool is24G = dev != null && dev.WifiBand == "2.4G";
+
+            string bitRate = c.BitRate;
+            // Cap excessive bitrate automatically only if phone is stuck on 2.4GHz router and buffer is Auto
+            if (c.DisplayBufferMs == -1 && is24G && (bitRate == "8M" || bitRate == "12M" || bitRate == "16M" || bitRate == "6M"))
+                bitRate = "4M";
+
             a.Add("--video-codec=" + c.Codec);
-            a.Add("--video-bit-rate=" + c.BitRate);
+            a.Add("--video-bit-rate=" + bitRate);
             a.Add("--render-driver=direct3d");
 
             if (c.Mode == "camera")
@@ -114,14 +128,23 @@ namespace AlapMirroring
                 }
             }
 
-            bool audioEnabled = c.Mode == "camera" ? !c.CameraMuteMic : c.ForwardAudio;
-            if (c.DisplayBufferMs > 0)
+            int dispBuf = c.DisplayBufferMs;
+            if (dispBuf < 0)
             {
-                a.Add("--display-buffer=" + c.DisplayBufferMs);
+                if (!isWifi) dispBuf = 0;
+                else if (isHotspot5G) dispBuf = 20;
+                else if (is24G) dispBuf = 90;
+                else dispBuf = 45;
+            }
+
+            bool audioEnabled = c.Mode == "camera" ? !c.CameraMuteMic : c.ForwardAudio;
+            if (dispBuf > 0)
+            {
+                a.Add("--display-buffer=" + dispBuf);
                 if (audioEnabled)
                 {
-                    int audioBuf = c.DisplayBufferMs >= 100 ? 220 : 140;
-                    string audioBr = c.DisplayBufferMs >= 100 ? "64K" : "96K";
+                    int audioBuf = dispBuf <= 25 ? 75 : (dispBuf >= 85 ? 210 : 130);
+                    string audioBr = dispBuf <= 25 ? "128K" : (dispBuf >= 85 ? "64K" : "96K");
                     a.Add("--audio-buffer=" + audioBuf);
                     a.Add("--audio-bit-rate=" + audioBr);
                 }
