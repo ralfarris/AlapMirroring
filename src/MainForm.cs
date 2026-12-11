@@ -783,9 +783,30 @@ namespace AlapMirroring
             var r = await adb.Run("devices -l");
             if (!r.Ok) { LogResult("adb devices", r); SetStatus(StatusTone.Error, "Gagal mengecek daftar HP."); return; }
 
+            var parsed = Adb.ParseDevices(r.Output);
+            var activeIps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var d in parsed)
+            {
+                if (d.IsWifi && d.State == "device" && d.Serial.Contains(":"))
+                    activeIps.Add(d.Serial.Substring(0, d.Serial.IndexOf(':')));
+            }
+            for (int i = parsed.Count - 1; i >= 0; i--)
+            {
+                var d = parsed[i];
+                if (d.IsWifi && d.State == "offline" && d.Serial.Contains(":"))
+                {
+                    string ip = d.Serial.Substring(0, d.Serial.IndexOf(':'));
+                    if (activeIps.Contains(ip))
+                    {
+                        await adb.Run("disconnect " + ProcRunner.Quote(d.Serial));
+                        parsed.RemoveAt(i);
+                    }
+                }
+            }
+
             var prev = devList.SelectedDevice;
             string keep = prev != null ? prev.Serial : cfg.LastSerial;
-            devices = Adb.ParseDevices(r.Output);
+            devices = parsed;
             ApplyFilteredDevices(keep);
             Relayout();
             UpdatePreview();
