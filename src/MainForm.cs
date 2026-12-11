@@ -24,8 +24,8 @@ namespace AlapMirroring
         static readonly string[] CamFpsKeys = { "30", "60" };
         static readonly string[] CamFpsLabels = { "30 FPS", "60 FPS" };
         static readonly string[] DefaultCamSizes = { "1920x1080", "1280x720" };
-        static readonly int[] BufferValues = { 0, 30, 50 };
-        static readonly string[] BufferLabels = { "0 ms (Tanpa Jeda)", "30 ms (Stabil Wi-Fi)", "50 ms (Ekstra Stabil)" };
+        static readonly int[] BufferValues = { 0, 50, 100 };
+        static readonly string[] BufferLabels = { "0 ms (Kabel USB)", "50 ms (Stabil Wi-Fi)", "100 ms (Anti Patah 2.4G)" };
 
         readonly Adb adb;
         readonly string cfgPath;
@@ -349,7 +349,7 @@ namespace AlapMirroring
             card.Controls.Add(MakeFieldLabel("Codec", pad + c1W + colGap, pad));
             card.Controls.Add(MakeFieldLabel("Buffer Wi-Fi", pad + c1W + c2W + colGap * 2, pad));
 
-            cbBitrate = MakeCombo(new[] { "4M", "8M", "12M", "16M", "20M" }, pad, pad + S(19), c1W);
+            cbBitrate = MakeCombo(new[] { "2M", "3M", "4M", "6M", "8M", "12M", "16M" }, pad, pad + S(19), c1W);
             cbCodec = MakeCombo(new[] { "h264", "h265" }, pad + c1W + colGap, pad + S(19), c2W);
             cbBuffer = MakeCombo(BufferLabels, pad + c1W + c2W + colGap * 2, pad + S(19), c3W);
             card.Controls.Add(cbBitrate);
@@ -804,6 +804,15 @@ namespace AlapMirroring
                 }
             }
 
+            foreach (var d in parsed)
+            {
+                if (d.IsWifi && d.State == "device")
+                {
+                    var wr = await adb.RunOn(d.Serial, "shell cmd wifi status");
+                    if (wr.Ok) d.WifiBand = Adb.ParseWifiBand(wr.Output);
+                }
+            }
+
             var prev = devList.SelectedDevice;
             string keep = prev != null ? prev.Serial : cfg.LastSerial;
             devices = parsed;
@@ -823,8 +832,13 @@ namespace AlapMirroring
                     ? "Mode Tanpa Kabel (Wi-Fi). Sambungkan IP:Port HP untuk mulai."
                     : "Mode Kabel USB. Colok kabel data USB ke HP untuk mulai.");
             else if (active.State == "device")
-                UpdateStatusQuiet(StatusTone.Ok, (string.IsNullOrEmpty(active.Model) ? active.Serial : active.Model)
-                    + (active.IsWifi ? " tersambung via Wi-Fi." : " tersambung via Kabel USB."));
+            {
+                string label = string.IsNullOrEmpty(active.Model) ? active.Serial : active.Model;
+                if (active.IsWifi && active.WifiBand == "2.4G")
+                    UpdateStatusQuiet(StatusTone.Warn, label + " di Wi-Fi 2.4 GHz (pindah Wi-Fi HP ke 5 GHz agar lebih mulus).");
+                else
+                    UpdateStatusQuiet(StatusTone.Ok, label + (active.IsWifi ? " tersambung via Wi-Fi." : " tersambung via Kabel USB."));
+            }
             else if (active.State == "unauthorized")
                 UpdateStatusQuiet(StatusTone.Warn, "Lihat layar HP, centang Selalu izinkan lalu ketuk Izinkan.");
             else

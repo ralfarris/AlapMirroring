@@ -12,8 +12,16 @@ namespace AlapMirroring
         public string State;
         public string Model = "";
         public bool IsWifi;
+        public string WifiBand = "";
 
-        public string ConnType { get { return IsWifi ? "Wi-Fi" : "USB"; } }
+        public string BadgeText
+        {
+            get
+            {
+                if (!IsWifi) return "USB";
+                return string.IsNullOrEmpty(WifiBand) ? "Wi-Fi" : "Wi-Fi " + WifiBand;
+            }
+        }
     }
 
     sealed class Adb
@@ -112,6 +120,17 @@ namespace AlapMirroring
                 if (!sizes.Contains(s)) sizes.Add(s);
             }
             return sizes;
+        }
+
+        public static string ParseWifiBand(string output)
+        {
+            var m = Regex.Match(output ?? "", @"Frequency:\s*(\d{4})\s*MHz", RegexOptions.IgnoreCase);
+            if (!m.Success) return "";
+            int freq;
+            if (!int.TryParse(m.Groups[1].Value, out freq)) return "";
+            if (freq >= 4900) return "5G";
+            if (freq >= 2400 && freq < 2500) return "2.4G";
+            return "";
         }
     }
 }

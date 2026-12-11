@@ -17,7 +17,7 @@ namespace AlapMirroring
 
         public string MaxSize = "1080";
         public string MaxFps = "60";
-        public string BitRate = "8M";
+        public string BitRate = "4M";
         public string Codec = "h264";
         public bool ForwardAudio = true;
         public bool TurnScreenOff = false;
@@ -33,7 +33,7 @@ namespace AlapMirroring
         public bool AlwaysOnTop = false;
         public bool Fullscreen = false;
         public string WindowTitle = "AlapMirroring";
-        public int DisplayBufferMs = 0;
+        public int DisplayBufferMs = 50;
         public bool AboveNormalPriority = true;
         public bool AutoCloseLauncher = false;
 
@@ -107,14 +107,25 @@ namespace AlapMirroring
                 {
                     a.Add("--no-control");
                 }
-                else if (c.TurnScreenOff)
+                else
                 {
-                    a.Add("--turn-screen-off");
                     a.Add("--stay-awake");
+                    if (c.TurnScreenOff) a.Add("--turn-screen-off");
                 }
             }
 
-            if (c.DisplayBufferMs > 0) a.Add("--display-buffer=" + c.DisplayBufferMs);
+            bool audioEnabled = c.Mode == "camera" ? !c.CameraMuteMic : c.ForwardAudio;
+            if (c.DisplayBufferMs > 0)
+            {
+                a.Add("--display-buffer=" + c.DisplayBufferMs);
+                if (audioEnabled)
+                {
+                    int audioBuf = c.DisplayBufferMs >= 100 ? 220 : 140;
+                    string audioBr = c.DisplayBufferMs >= 100 ? "64K" : "96K";
+                    a.Add("--audio-buffer=" + audioBuf);
+                    a.Add("--audio-bit-rate=" + audioBr);
+                }
+            }
             if (c.AlwaysOnTop) a.Add("--always-on-top");
             if (c.Fullscreen) a.Add("--fullscreen");
 

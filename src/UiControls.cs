@@ -948,25 +948,27 @@ namespace AlapMirroring
                     g.FillEllipse(b, row.X + Theme.S(12), row.Y + (row.Height - dot) / 2, dot, dot);
 
                 string name = string.IsNullOrEmpty(d.Model) ? d.Serial : d.Model;
-                string badge = d.IsWifi ? "Wi-Fi" : "USB";
+                string badge = d.BadgeText;
                 string sub = ready
                     ? (string.IsNullOrEmpty(d.Model) ? "Tersambung  ·  Siap" : d.Serial + "  ·  Tersambung")
                     : (d.State == "unauthorized" ? "Lihat layar HP, lalu ketuk Izinkan" : d.Serial + "  ·  " + d.State);
 
+                int badgeW = Math.Max(Theme.S(42), TextRenderer.MeasureText(g, badge, Theme.FontSmallBold).Width + Theme.S(12));
                 int rightMax = d.IsWifi ? DisconnectRect(row).Left - Theme.S(8) : row.Right - Theme.S(12);
                 int tx = row.X + Theme.S(28);
                 var nameSize = TextRenderer.MeasureText(g, name, Theme.FontBold);
                 TextRenderer.DrawText(g, name, Theme.FontBold,
-                    new Rectangle(tx, row.Y + Theme.S(7), Math.Max(40, rightMax - tx - Theme.S(48)), Theme.S(20)),
+                    new Rectangle(tx, row.Y + Theme.S(7), Math.Max(40, rightMax - tx - badgeW - Theme.S(8)), Theme.S(20)),
                     Theme.Fg, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
-                int bx = Math.Min(rightMax - Theme.S(44), tx + nameSize.Width + Theme.S(4));
-                var badgeRect = new Rectangle(bx, row.Y + Theme.S(8), Theme.S(40), Theme.S(17));
+                int bx = Math.Min(rightMax - badgeW, tx + nameSize.Width + Theme.S(4));
+                var badgeRect = new Rectangle(bx, row.Y + Theme.S(8), badgeW, Theme.S(17));
                 using (var bp = Theme.RoundRect(badgeRect, Theme.S(4)))
                 using (var bb = new SolidBrush(Theme.Bg))
                     g.FillPath(bb, bp);
+                Color badgeFg = !d.IsWifi ? Theme.Muted : (d.WifiBand == "2.4G" ? Theme.Warn : Theme.AccentHover);
                 TextRenderer.DrawText(g, badge, Theme.FontSmallBold, badgeRect,
-                    d.IsWifi ? Theme.AccentHover : Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                    badgeFg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, sub, Theme.FontSmall,
                     new Rectangle(tx, row.Y + Theme.S(26), Math.Max(40, rightMax - tx), Theme.S(18)),
